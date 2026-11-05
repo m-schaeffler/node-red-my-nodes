@@ -11,7 +11,8 @@ module.exports = function(RED) {
         this.propertyType = config.propertyType ?? "msg";
         this.threshold    = Number( config.threshold );
         this.consecutive  = Number( config.consecutive ?? 1 );
-        this.output       = RED.util.evaluateNodeProperty( config.output ?? "true", config.outputType ?? "bool" );
+        this.output       = config.output ?? "true";
+        this.outputType   = config.outputType ?? "bool";
         this.showState    = Boolean( config.showState );
         if( this.propertyType === "jsonata" )
         {
@@ -79,9 +80,11 @@ module.exports = function(RED) {
                             {
                                 status.fill = "green";
                                 data[msg.topic] = msg.value;
-                                msg.payload = node.output;
-                                msg.edge    = "falling";
-                                send( msg );
+                                RED.util.evaluateNodeProperty( node.output, node.outputType, node, msg, function(err,result){
+                                    msg.payload = result;
+                                    msg.edge    = "falling";
+                                    send( msg );
+                                } );
                                 node.cntFall = 0;
                             }
                             else

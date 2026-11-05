@@ -32,8 +32,10 @@ describe( 'math_hysteresis Node', function () {
         n1.should.have.a.property('propertyType', 'msg');
         n1.should.have.a.property('threshold_rise', NaN);
         n1.should.have.a.property('threshold_fall', NaN);
-        n1.should.have.a.property('outputRise', true);
-        n1.should.have.a.property('outputFall', false);
+        n1.should.have.a.property('outputRise', 'true');
+        n1.should.have.a.property('outputFall', 'false');
+        n1.should.have.a.property('outputRiseType', 'bool');
+        n1.should.have.a.property('outputFallType', 'bool');
         n1.should.have.a.property('noInit', false);
         n1.should.have.a.property('showState', false);
         await delay(50);
@@ -116,6 +118,8 @@ describe( 'math_hysteresis Node', function () {
         n1.should.have.a.property('threshold_fall', 100);
         n1.should.have.a.property('outputRise', 'Text R');
         n1.should.have.a.property('outputFall', 'Text F');
+        n1.should.have.a.property('outputRiseType', 'str');
+        n1.should.have.a.property('outputFallType', 'str');
         n1.should.have.a.property('noInit', false);
         await delay(50);
         for( const i of numbers )
@@ -183,6 +187,8 @@ describe( 'math_hysteresis Node', function () {
         n1.should.have.a.property('threshold_fall', 100);
         n1.should.have.a.property('outputRise', 'Text R');
         n1.should.have.a.property('outputFall', 'Text F');
+        n1.should.have.a.property('outputRiseType', 'str');
+        n1.should.have.a.property('outputFallType', 'str');
         n1.should.have.a.property('noInit', true);
         await delay(50);
         for( const i in numbers )
@@ -220,8 +226,10 @@ describe( 'math_hysteresis Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('outputRise', true);
-        n1.should.have.a.property('outputFall', false);
+        n1.should.have.a.property('outputRise', 'true');
+        n1.should.have.a.property('outputFall', 'false');
+        n1.should.have.a.property('outputRiseType', 'bool');
+        n1.should.have.a.property('outputFallType', 'bool');
         await delay(50);
         n1.receive({ invalid:true, payload: 1000 });
         await delay(50);
@@ -268,8 +276,10 @@ describe( 'math_hysteresis Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('outputRise', false);
-        n1.should.have.a.property('outputFall', true);
+        n1.should.have.a.property('outputRise', 'false');
+        n1.should.have.a.property('outputFall', 'true');
+        n1.should.have.a.property('outputRiseType', 'bool');
+        n1.should.have.a.property('outputFallType', 'bool');
         await delay(50);
         n1.receive({ topic:"A", payload: 1000 });
         await delay(50);
@@ -326,8 +336,10 @@ describe( 'math_hysteresis Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('outputRise', jsonR);
-        n1.should.have.a.property('outputFall', jsonF);
+        n1.should.have.a.property('outputRise', JSON.stringify(jsonR));
+        n1.should.have.a.property('outputFall', JSON.stringify(jsonF));
+        n1.should.have.a.property('outputRiseType', 'json');
+        n1.should.have.a.property('outputFallType', 'json');
         await delay(50);
         n1.receive({ payload: 0 });
         await delay(50);
@@ -451,7 +463,7 @@ describe( 'math_hysteresis Node', function () {
     });
   });
 
-  it('should have Jsonata', function (done) {
+  it('should have Jsonata at property', function (done) {
     var flow = [{ id: "n1", type: "hysteresisEdge", name: "test", threshold_raise:"200", threshold_fall:"100", property:"payload+5", propertyType:"jsonata", wires: [["n2"]] },
                 { id: "n2", type: "helper" }];
     helper.load(node, flow, async function () {
@@ -480,6 +492,57 @@ describe( 'math_hysteresis Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match( 1 );
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
+  it('should have Jsonata at output', function (done) {
+    var flow = [{ id: "n1", type: "hysteresisEdge", name: "test", threshold_raise:"200", threshold_fall:"100", outputRise:"payload+5", outputRiseType:"jsonata", outputFall:"payload-5", outputFallType:"jsonata", wires: [["n2"]] },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, async function () {
+      var n2 = helper.getNode("n2");
+      var n1 = helper.getNode("n1");
+      var c = 0;
+      n2.on("input", function (msg) {
+        try {
+          switch( c )
+          {
+            case 0:
+              msg.should.have.property('payload',202+5);
+              msg.should.have.property('value',202);
+              break;
+            case 1:
+              msg.should.have.property('payload',98-5);
+              msg.should.have.property('value',98);
+              break;
+            default:
+              done("too much messages");
+          }
+          c++;
+        }
+        catch(err) {
+          done(err);
+        }
+      });
+      try {
+        n1.should.have.a.property('outputRise', "payload+5");
+        n1.should.have.a.property('outputRiseType', "jsonata");
+        n1.should.have.a.property('outputFall', "payload-5");
+        n1.should.have.a.property('outputFallType', "jsonata");
+        await delay(50);
+        n1.receive({ payload: 150 });
+        await delay(50);
+        n1.receive({ payload: 202 });
+        await delay(50);
+        n1.receive({ payload: 98 });
+        await delay(50);
+        c.should.match( 2 );
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
         done();
       }
       catch(err) {

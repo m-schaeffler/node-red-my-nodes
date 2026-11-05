@@ -32,7 +32,8 @@ describe( 'math_rising Node', function () {
         n1.should.have.a.property('propertyType', 'msg');
         n1.should.have.a.property('threshold', NaN);
         n1.should.have.a.property('consecutive', 1);
-        n1.should.have.a.property('output', true);
+        n1.should.have.a.property('output', 'true');
+        n1.should.have.a.property('outputType', 'bool');
         n1.should.have.a.property('showState', false);
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -68,6 +69,7 @@ describe( 'math_rising Node', function () {
       try {
         n1.should.have.a.property('threshold', 100);
         n1.should.have.a.property('output', 'Text');
+        n1.should.have.a.property('outputType', 'str');
         await delay(50);
         for( const i of numbers )
         {
@@ -110,7 +112,8 @@ describe( 'math_rising Node', function () {
         n1.should.have.a.property('topic', 'newtopic');
         n1.should.have.a.property('threshold', 100);
         n1.should.have.a.property('consecutive', 3);
-        n1.should.have.a.property('output', 42);
+        n1.should.have.a.property('output', '42');
+        n1.should.have.a.property('outputType', 'num');
         await delay(50);
         for( const i in numbers )
         {
@@ -146,7 +149,8 @@ describe( 'math_rising Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('output', true);
+        n1.should.have.a.property('output', "true");
+        n1.should.have.a.property('outputType', 'bool');
         await delay(50);
         n1.receive({ payload: 0 });
         await delay(50);
@@ -195,7 +199,8 @@ describe( 'math_rising Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('output', false);
+        n1.should.have.a.property('output', 'false');
+        n1.should.have.a.property('outputType', 'bool');
         await delay(50);
         n1.receive({ topic:"A", payload: 0 });
         await delay(50);
@@ -235,7 +240,8 @@ describe( 'math_rising Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('output', json);
+        n1.should.have.a.property('output', JSON.stringify(json));
+        n1.should.have.a.property('outputType', 'json');
         await delay(50);
         n1.receive({ payload: 0 });
         await delay(50);
@@ -300,7 +306,7 @@ describe( 'math_rising Node', function () {
     });
   });
 
-  it('should have Jsonata', function (done) {
+  it('should have Jsonata at property', function (done) {
     var flow = [{ id: "n1", type: "raisingEdge", name: "test", threshold:"100", property:"payload+5", propertyType:"jsonata", wires: [["n2"]] },
                 { id: "n2", type: "helper" }];
     helper.load(node, flow, async function () {
@@ -324,6 +330,42 @@ describe( 'math_rising Node', function () {
         n1.receive({ payload: 0 });
         await delay(50);
         n1.receive({ payload: 98 });
+        await delay(50);
+        c.should.match( 1 );
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
+  it('should have Jsonata at output', function (done) {
+    var flow = [{ id: "n1", type: "raisingEdge", name: "test", threshold:"100", output:"payload-5", outputType:"jsonata", wires: [["n2"]] },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, async function () {
+      var n2 = helper.getNode("n2");
+      var n1 = helper.getNode("n1");
+      var c = 0;
+      n2.on("input", function (msg) {
+        try {
+          msg.should.have.property('payload',102-5);
+          msg.should.have.property('value',102);
+          c++;
+        }
+        catch(err) {
+          done(err);
+        }
+      });
+      try {
+        n1.should.have.a.property('output', "payload-5");
+        n1.should.have.a.property('outputType', "jsonata");
+        await delay(50);
+        n1.receive({ payload: 98 });
+        await delay(50);
+        n1.receive({ payload: 102 });
         await delay(50);
         c.should.match( 1 );
         n1.warn.should.have.callCount(0);

@@ -10,8 +10,10 @@ module.exports = function(RED) {
         this.postrun   = Number( config.postrun ?? 0 ) * tools.timeUnits( config.postrunUnit );
         this.minOn     = Number( config.minOn ?? 0 )   * tools.timeUnits( config.minOnUnit );
         this.maxOn     = Number( config.maxOn ?? 0 )   * tools.timeUnits( config.maxOnUnit );
-        this.outputOn  = RED.util.evaluateNodeProperty( config.outputOn  ?? "true", config.outputOnType  ?? "bool" );
-        this.outputOff = RED.util.evaluateNodeProperty( config.outputOff ?? "false",config.outputOffType ?? "bool" );
+        this.outputOn  = config.outputOn  ?? "true";
+        this.outputOnType = config.outputOnType  ?? "bool";
+        this.outputOff = config.outputOff ?? "false";
+        this.outputOffType = config.outputOffType ?? "bool";
         this.showState = Boolean( config.showState );
         this.state        = null;
         this.last         = null;
@@ -33,27 +35,30 @@ module.exports = function(RED) {
 
         function doswitch()
         {
-            node.msg.payload = node.state ? node.outputOn : node.outputOff;
-            node.send( node.msg );
-            if( node.state )
-            {
-                if( node.minOn )
+            RED.util.evaluateNodeProperty( node.state ? node.outputOn : node.outputOff, node.state ? node.outputOnType : node.outputOffType, node, node.msg, function(err,result){
+                const msg = RED.util.cloneMessage( node.msg );
+                msg.payload = result;
+                node.send( msg );
+                if( node.state )
                 {
-                    node.timerMinOn = setTimeout( function() { node.emit("minOn"); }, node.minOn );
+                    if( node.minOn )
+                    {
+                        node.timerMinOn = setTimeout( function() { node.emit("minOn"); }, node.minOn );
+                    }
+                    if( node.maxOn )
+                    {
+                        node.timerMaxOn = setTimeout( function() { node.emit("maxOn"); }, node.maxOn );
+                    }
                 }
-                if( node.maxOn )
+                else
                 {
-                    node.timerMaxOn = setTimeout( function() { node.emit("maxOn"); }, node.maxOn );
+                    clearTimeout( node.timerMinOn );
+                    clearTimeout( node.timerMaxOn );
+                    node.timerMinOn = null;
+                    node.timerMaxOn = null;
+                    node.msg        = null;
                 }
-            }
-            else
-            {
-                clearTimeout( node.timerMinOn );
-                clearTimeout( node.timerMaxOn );
-                node.timerMinOn = null;
-                node.timerMaxOn = null;
-                node.msg        = null;
-            }
+            } );
         }
 
         node.on('input', function(msg,send,done) {

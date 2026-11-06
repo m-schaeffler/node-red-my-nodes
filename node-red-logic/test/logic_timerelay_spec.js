@@ -33,8 +33,10 @@ describe( 'logic_timerrelay Node', function () {
         n1.should.have.a.property('postrun', 0);
         n1.should.have.a.property('minOn', 0);
         n1.should.have.a.property('maxOn', 0);
-        n1.should.have.a.property('outputOn', true);
-        n1.should.have.a.property('outputOff', false);
+        n1.should.have.a.property('outputOn', 'true');
+        n1.should.have.a.property('outputOff', 'false');
+        n1.should.have.a.property('outputOnType', 'bool');
+        n1.should.have.a.property('outputOffType', 'bool');
         n1.should.have.a.property('showState', false);
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -147,8 +149,10 @@ describe( 'logic_timerrelay Node', function () {
       try {
         n1.should.have.a.property('delay', 0);
         n1.should.have.a.property('postrun', 0);
-        n1.should.have.a.property('outputOn', true);
-        n1.should.have.a.property('outputOff', false);
+        n1.should.have.a.property('outputOn', 'true');
+        n1.should.have.a.property('outputOff', 'false');
+        n1.should.have.a.property('outputOnType', 'bool');
+        n1.should.have.a.property('outputOffType', 'bool');
         await delay(50);
         n1.receive({ payload: 1 });
         await delay(50);
@@ -191,8 +195,10 @@ describe( 'logic_timerrelay Node', function () {
       try {
         n1.should.have.a.property('delay', 250);
         n1.should.have.a.property('postrun', 0);
-        n1.should.have.a.property('outputOn', 1);
-        n1.should.have.a.property('outputOff', 0);
+        n1.should.have.a.property('outputOn', '1');
+        n1.should.have.a.property('outputOff', '0');
+        n1.should.have.a.property('outputOnType', 'num');
+        n1.should.have.a.property('outputOffType', 'num');
         await delay(50);
         // normal
         n1.receive({ payload: 1 });
@@ -243,6 +249,8 @@ describe( 'logic_timerrelay Node', function () {
         n1.should.have.a.property('postrun', 250);
         n1.should.have.a.property('outputOn', "on");
         n1.should.have.a.property('outputOff', "off");
+        n1.should.have.a.property('outputOnType', 'str');
+        n1.should.have.a.property('outputOffType', 'str');
         await delay(50);
         // normal
         n1.receive({ payload: 1 });
@@ -296,8 +304,10 @@ describe( 'logic_timerrelay Node', function () {
       try {
         n1.should.have.a.property('delay', 250);
         n1.should.have.a.property('postrun', 250);
-        n1.should.have.a.property('outputOn', jsonOn);
-        n1.should.have.a.property('outputOff', jsonOff);
+        n1.should.have.a.property('outputOn', JSON.stringify(jsonOn));
+        n1.should.have.a.property('outputOff', JSON.stringify(jsonOff));
+        n1.should.have.a.property('outputOnType', 'json');
+        n1.should.have.a.property('outputOffType', 'json');
         await delay(50);
         n1.receive({ payload: 1 });
         await delay(225);
@@ -464,7 +474,7 @@ describe( 'logic_timerrelay Node', function () {
   });
 
 /*
-  it('should have Jsonata', function (done) {
+  it('should have Jsonata at property', function (done) {
     var flow = [{ id: "n1", type: "tobool", name: "test", property:"payload=5", propertyType:"jsonata", wires: [["n2"]] },
                 { id: "n2", type: "helper" }];
     helper.load(node, flow, async function () {
@@ -497,5 +507,52 @@ describe( 'logic_timerrelay Node', function () {
     });
   });
 */
+
+  it('should not have jsonata at output', function (done) {
+    var flow = [{ id: "n1", type: "timerelay", outputOn:"payload+5", outputOnType:"jsonata", outputOff:"payload-5", outputOffType:"jsonata", delay:0, postrun:0, name: "test", wires: [["n2"]] },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, async function () {
+      var n2 = helper.getNode("n2");
+      var n1 = helper.getNode("n1");
+      var c = 0;
+      n2.on("input", function (msg) {
+        //console.log(msg);
+        c++;
+        try {
+          msg.should.have.a.property('payload',Boolean(c%2)?6:-5);
+        }
+        catch(err) {
+          done(err);
+        }
+      });
+      try {
+        n1.should.have.a.property('delay', 0);
+        n1.should.have.a.property('postrun', 0);
+        n1.should.have.a.property('outputOn', 'payload+5');
+        n1.should.have.a.property('outputOff', 'payload-5');
+        n1.should.have.a.property('outputOnType', 'jsonata');
+        n1.should.have.a.property('outputOffType', 'jsonata');
+        await delay(50);
+        n1.receive({ payload: 1 });
+        await delay(50);
+        c.should.match( 1 );
+        n1.receive({ payload: 0 });
+        await delay(50);
+        c.should.match( 2 );
+        n1.receive({ payload: 1 });
+        await delay(50);
+        c.should.match( 3 );
+        n1.receive({ payload: 0 });
+        await delay(50);
+        c.should.match( 4 );
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
 
 });

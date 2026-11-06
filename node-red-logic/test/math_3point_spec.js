@@ -34,7 +34,8 @@ describe( 'math_threePoint Node', function () {
         n1.should.have.a.property('thresholdUpFall', NaN);
         n1.should.have.a.property('thresholdLowRise', NaN);
         n1.should.have.a.property('thresholdLowFall', NaN);
-        n1.should.have.a.property('output', { '0': 0, '1': 1, '-1': -1 });
+        n1.should.have.a.property('output', { '0': '0', '1': '1', '-1': '-1' });
+        n1.should.have.a.property('outputType', { '0': 'num', '1': 'num', '-1': 'num' });
         n1.should.have.a.property('noInit', false);
         n1.should.have.a.property('showState', false);
         await delay(50);
@@ -133,6 +134,7 @@ describe( 'math_threePoint Node', function () {
         n1.should.have.a.property('thresholdLowRise', 70);
         n1.should.have.a.property('thresholdLowFall', 60);
         n1.should.have.a.property('output', { '0': "mid", '1': "up", '-1': "down" });
+        n1.should.have.a.property('outputType', { '0': 'str', '1': 'str', '-1': 'str' });
         n1.should.have.a.property('noInit', false);
         await delay(50);
         c.should.match( 0 );
@@ -214,6 +216,7 @@ describe( 'math_threePoint Node', function () {
         n1.should.have.a.property('thresholdLowRise', 70);
         n1.should.have.a.property('thresholdLowFall', 60);
         n1.should.have.a.property('output', { '0': "mid", '1': "up", '-1': "down" });
+        n1.should.have.a.property('outputType', { '0': 'str', '1': 'str', '-1': 'str' });
         n1.should.have.a.property('noInit', true);
         await delay(50);
         for( const i in numbers )
@@ -297,7 +300,8 @@ describe( 'math_threePoint Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('output', { '0': 0, '1': false, '-1': true });
+        n1.should.have.a.property('output', { '0': '0', '1': 'false', '-1': 'true' });
+        n1.should.have.a.property('outputType', { '0': 'num', '1': 'bool', '-1': 'bool' });
         await delay(50);
         n1.receive({ topic:"A", payload: 1000 });
         await delay(50);
@@ -363,7 +367,8 @@ describe( 'math_threePoint Node', function () {
         }
       });
       try {
-        n1.should.have.a.property('output', { '0': null, '1': jsonR, '-1': jsonF } );
+        n1.should.have.a.property('output', { '0': 'null', '1': JSON.stringify(jsonR), '-1': JSON.stringify(jsonF) } );
+        n1.should.have.a.property('outputType', { '0': 'json', '1': 'json', '-1': 'json' });
         await delay(50);
         n1.receive({ payload: 0 });
         await delay(50);
@@ -494,7 +499,7 @@ describe( 'math_threePoint Node', function () {
     });
   });
 
-  it('should have Jsonata', function (done) {
+  it('should have Jsonata at property', function (done) {
     var flow = [{ id: "n1", type: "threePoint", property:"payload+5", propertyType:"jsonata", name: "test", thresholdUpRise:"90", thresholdUpFall:"80", thresholdLowRise:"70", thresholdLowFall:"60", wires: [["n2"]] },
                 { id: "n2", type: "helper" }];
     helper.load(node, flow, async function () {
@@ -523,6 +528,64 @@ describe( 'math_threePoint Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match( 1 );
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
+  it('should have Jsonata at output', function (done) {
+    var flow = [{ id: "n1", type: "threePoint", name: "test", thresholdUpRise:"90", thresholdUpFall:"80", thresholdLowRise:"70", thresholdLowFall:"60", outputUpper: "payload+10", outputUpperType:"jsonata", outputMiddle: "payload+5", outputMiddleType:"jsonata", outputLower: "payload-5", outputLowerType:"jsonata", wires: [["n2"]] },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, async function () {
+      var n2 = helper.getNode("n2");
+      var n1 = helper.getNode("n1");
+      var c = 0;
+      n2.on("input", function (msg) {
+        try {
+          switch( c )
+          {
+            case 0:
+              msg.should.have.property('payload',100+10);
+              msg.should.have.property('value',100);
+              msg.should.have.property('init',true);
+              break;
+            case 1:
+              msg.should.have.property('payload',75+5);
+              msg.should.have.property('value',75);
+              msg.should.have.property('init',false);
+              break;
+            case 2:
+              msg.should.have.property('payload',50-5);
+              msg.should.have.property('value',50);
+              msg.should.have.property('init',false);
+              break;
+            default:
+              done("too much messages");
+          }
+          c++;
+        }
+        catch(err) {
+          done(err);
+        }
+      });
+      try {
+        n1.should.have.a.property('output', { '0': 'payload+5', '1': 'payload+10', '-1': 'payload-5' });
+        n1.should.have.a.property('outputType', { '0': 'jsonata', '1': 'jsonata', '-1': 'jsonata' });
+        await delay(50);
+        n1.receive({ payload: 85 });
+        await delay(50);
+        n1.receive({ payload: 100 });
+        await delay(50);
+        n1.receive({ payload: 75 });
+        await delay(50);
+        n1.receive({ payload: 50 });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match( 3 );
         done();
       }
       catch(err) {

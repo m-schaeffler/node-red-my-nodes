@@ -16,9 +16,14 @@ module.exports = function(RED) {
         this.thresholdLowRise = Number( config.thresholdLowRise );
         this.thresholdLowFall = Number( config.thresholdLowFall );
         this.output           = {
-            "1":  RED.util.evaluateNodeProperty( config.outputUpper  ?? "+1", config.outputUpperType  ?? "num" ),
-            "0":  RED.util.evaluateNodeProperty( config.outputMiddle ?? "0",  config.outputMiddleType ?? "num" ),
-            "-1": RED.util.evaluateNodeProperty( config.outputLower  ?? "-1", config.outputLowerType  ?? "num" )
+            "1":  config.outputUpper  ?? "1",
+            "0":  config.outputMiddle ?? "0",
+            "-1": config.outputLower  ?? "-1",
+        };
+        this.outputType       = {
+            "1":  config.outputUpperType  ?? "num",
+            "0":  config.outputMiddleType ?? "num",
+            "-1": config.outputLowerType  ?? "num"
         };
         this.noInit           = Boolean( config.noInit );
         this.showState        = Boolean( config.showState );
@@ -34,13 +39,17 @@ module.exports = function(RED) {
         }
         node.status( "" );
 
-        function msgSetEdge(msg,edge)
-        {
-            msg.edge    = edge;
-            msg.payload = node.output[edge];
-        }
-
         node.on('input', function(msg,send,done) {
+
+            function msgSetEdge(msg,edge)
+            {
+                RED.util.evaluateNodeProperty( node.output[edge], node.outputType[edge], node, msg, function(err,result){
+                    msg.edge    = edge;
+                    msg.payload = result;
+                    send( msg );
+                } );
+            }
+
             let data = context.get( "data" ) ?? {};
             if( msg.invalid )
             {
@@ -58,7 +67,6 @@ module.exports = function(RED) {
                 {
                     let help = { topic: i, query: true };
                     msgSetEdge( help, data[i].edge );
-                    send( help );
                 }
                 done();
             }
@@ -105,9 +113,8 @@ module.exports = function(RED) {
                             context.set( "data", data );
                             if( last !== undefined || ! node.noInit )
                             {
-                                msgSetEdge( msg, edge );
                                 msg.init = last === undefined;
-                                send( msg );
+                                msgSetEdge( msg, edge );
                             }
                         }
 

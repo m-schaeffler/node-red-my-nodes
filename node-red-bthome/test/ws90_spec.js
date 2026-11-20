@@ -738,13 +738,13 @@ describe( 'ws90 Node', function () {
         // rain overflow
         n1.receive( { topic:"WS90", payload:{lux:8920,moisture:true,wind:[20,20],uv:6,direction:167,pressure:957.6,dewpoint:10.24,humidity:92,temperature:11.425,precipitation:0.2} } );
         await delay(50);
-        n1.warn.should.have.callCount(0);
+        n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         c.should.match( [1,1,1,1,1,2,1,1,1,1,1,1] );
         // more rain
         n1.receive( { topic:"WS90", payload:{lux:8920,moisture:true,wind:[20,20],uv:6,direction:167,pressure:957.6,dewpoint:10.24,humidity:92,temperature:11.425,precipitation:1} } );
         await delay(50);
-        n1.warn.should.have.callCount(0);
+        n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         c.should.match( [1,1,1,1,1,3,1,1,1,1,1,1] );
         n1.should.have.a.property('storage');

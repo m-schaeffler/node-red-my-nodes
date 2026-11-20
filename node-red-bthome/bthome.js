@@ -31,8 +31,10 @@ class DeviceNames {
     static 0x15 = "SBBT-104CEU"
     static 0x16 = "SBBT-104CUS";
     static 0x17 = "SBBT-102C";
+    static 0x18 = "SBRK-002C";
     static 0x20 = "SBDW-203C";
     static 0x21 = "SBDW-302C";
+    static 0x28 = "SBBT-102CEU";
     static 0x29 = "SBCO2-104A";
     static 0x31 = "SBSN-001B";
     static 0x1827 = "SMSN-0031ZL";
@@ -240,6 +242,9 @@ module.exports = function(RED) {
                         case 0x05:
                             setData( "lux", rawdata.getUInt24() / 100 );
                             break;
+                        case 0x06:
+                            setData( "mass", rawdata.getUInt16() / 100 );
+                            break;
                         case 0x08:
                             setData( "dewpoint", rawdata.getInt16() / 100 );
                             break;
@@ -306,7 +311,7 @@ module.exports = function(RED) {
                             switch( dimmer )
                             {
                                 case 0: data = 0;     break;
-                                case 2: data = -data; break;
+                                case 1: data = -data; break;
                             }
                             events.pushEvent( "dimmer", "dimmer", data );
                             break;

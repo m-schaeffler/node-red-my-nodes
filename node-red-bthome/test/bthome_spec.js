@@ -1084,11 +1084,11 @@ describe( 'bthome Node', function () {
               break;
             case 3:
               msg.should.have.a.property('topic','dev_unencrypted_1/2/dimmer');
-              msg.should.have.a.property('payload',{type:'dimmer',event:'dimmer',channel:2,data:13});
+              msg.should.have.a.property('payload',{type:'dimmer',event:'dimmer',channel:2,data:-13});
               break;
             case 4:
               msg.should.have.a.property('topic','dev_unencrypted_1/4/dimmer');
-              msg.should.have.a.property('payload',{type:'dimmer',event:'dimmer',channel:4,data:-9});
+              msg.should.have.a.property('payload',{type:'dimmer',event:'dimmer',channel:4,data:9});
               break;
             case 5:
               msg.should.have.a.property('topic','dev_unencrypted_1/4/rotation');

@@ -55,14 +55,14 @@
                         .css("width","350")
                         .appendTo(row)
                         .typedInput({types:['str']});
-                    propertyId      .typedInput('value',rename.id      ?? "");
-                    propertyEndpoint.typedInput('value',rename.edpoint ?? 0);
-                    propertyName    .typedInput('value',rename.name    ?? "");
+                    propertyId      .typedInput('value',rename.id       ?? "");
+                    propertyEndpoint.typedInput('value',rename.endpoint ?? 0);
+                    propertyName    .typedInput('value',rename.name     ?? "");
                 },
                 sortable: true,
                 removable: true
             });
-            console.log(this.renaming)
+            //console.log(this.renaming)
             const help = JSON.parse( this.renaming ?? "[]" );
             for( const v of help ) {
                 renamingsList.editableList('addItem',v);
@@ -88,7 +88,7 @@
                 const name     = rename.find(".node-input-renaming-name")    .typedInput('value');
                 help.push( { id: id, endpoint: endpoint, name: name } );
             });
-            console.log(JSON.stringify( help ))
+            //console.log(JSON.stringify( help ))
             this.renaming = JSON.stringify( help );
         }
     });

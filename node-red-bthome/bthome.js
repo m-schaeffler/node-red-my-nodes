@@ -367,6 +367,9 @@ module.exports = function(RED) {
                         case 0x64:
                             setData( "lightLevel", rawdata.getUInt8() );
                             break;
+                        case 0x66:
+                            setData( "frequency", rawdata.getUInt16() / 100 );
+                            break;
                         case 0xF0:
                             item.typeId = rawdata.getUInt16() & 0xF0FF;
                             item.model  = DeviceNames[item.typeId] ?? null;

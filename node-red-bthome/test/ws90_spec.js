@@ -94,39 +94,52 @@ describe( 'ws90 Node', function () {
       let c = [0,0,0,0,0,0,0,0,0,0,0,0];
       n2.on("input", function (msg) {
         c[0]++;
+        console.log(msg);
+        done("too much data");
       });
       n3.on("input", function (msg) {
         c[1]++;
+        done("too much data");
       });
       n4.on("input", function (msg) {
         c[2]++;
+        done("too much data");
       });
       n5.on("input", function (msg) {
         c[3]++;
+        done("too much data");
       });
       n6.on("input", function (msg) {
         c[4]++;
+        done("too much data");
       });
       n7.on("input", function (msg) {
         c[5]++;
+        done("too much data");
       });
       n8.on("input", function (msg) {
         c[6]++;
+        done("too much data");
       });
       n9.on("input", function (msg) {
         c[7]++;
+        done("too much data");
       });
       n10.on("input", function (msg) {
         c[8]++;
+        done("too much data");
       });
       n11.on("input", function (msg) {
         c[9]++;
+        done("too much data");
       });
       n12.on("input", function (msg) {
         c[10]++;
+        done("too much data");
       });
       n13.on("input", function (msg) {
         c[11]++;
+        done("too much data");
       });
       try {
         n1.should.have.a.property('contextStore', "none");
@@ -137,14 +150,18 @@ describe( 'ws90 Node', function () {
         n1.receive( { topic:"WS90", invalid:true, payload:{ temperature:20} });
         n1.receive( { topic:"WS90" });
         n1.receive( { topic:"WS90", payload:25 });
-        n1.receive( { topic:"WS90", payload:{ foobar:25 } });
+        n1.receive( { topic:"WS90", payload:{} });
+        n1.receive( { topic:"WS90", payload:{ temperature:25, wind:[] } });
+        n1.receive( { topic:"WS90", payload:{ precipitation:[], wind:[] } });
+        n1.receive( { topic:"WS90", payload:{ temperature:25, precipitation:[] } });
         await delay(50);
         for( const i of c )
         {
             i.should.match( 0 );
         }
+        n1.log.should.have.callCount(4);
         n1.warn.should.have.callCount(0);
-        n1.error.should.have.callCount(3);
+        n1.error.should.have.callCount(2);
         n1.should.have.a.property('storage', {Raining:false, RegenHeute: 0, RegenGestern: 0, WindMax: 0} );
         should.not.exist( n1.context().get("storage") );
         done();
@@ -325,6 +342,7 @@ describe( 'ws90 Node', function () {
         // others different
         n1.receive( { topic:"WS90", payload:{lux:0,moisture:false,wind:[2.8,3.1],uv:6,direction:0,pressure:980,dewpoint:15,humidity:40,temperature:24,precipitation:1235.2} } );
         await delay(50);
+        n1.log.should.have.callCount(1);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match( [2,2,2,2,1,3,2,2,2,3,2,2,0] );
@@ -467,6 +485,7 @@ describe( 'ws90 Node', function () {
         // first message
         n1.receive( { topic:"WS90", payload:{lux:8920,moisture:true,wind:[2.8,2.8],uv:2,direction:167,pressure:957.6,dewpoint:10.24,humidity:92,temperature:11.425,precipitation:[1234,56,78]} } );
         await delay(50);
+        n1.log.should.have.callCount(0);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match( [1,1,1,1,1,1,1,1,1,1,1,1,1] );

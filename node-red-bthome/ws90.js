@@ -76,9 +76,21 @@ module.exports = function(RED) {
                 setStorage( "RegenHeute",   0                       );
                 setStorage( "WindMax",      0                       );
             }
-            else if( typeof msg.payload !== "object" || msg.payload.temperature === undefined )
+            else if( typeof msg.payload !== "object" )
             {
                 node.error( "invalid payload "+msg.payload );
+            }
+            else if( msg.payload.wind === undefined )
+            {
+                node.log( 'message #1 missing' );
+            }
+            else if( msg.payload.temperature === undefined )
+            {
+                node.log( 'message #2 missing' );
+            }
+            else if( msg.payload.precipitation === undefined )
+            {
+                node.log( 'message #3 missing' );
             }
             else
             {

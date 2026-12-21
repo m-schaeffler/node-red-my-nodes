@@ -188,6 +188,13 @@ module.exports = function(RED) {
                     }
                     break;
                 */
+                case "check_node_update":
+                    node.matter.forAllIds( function(id){
+                        sendCommand( "check_node_update", id, {
+                            node_id: id
+                        } );
+                    } );
+                    break;
                 default:
                     if( node.state == "connected" )
                     {
@@ -287,6 +294,9 @@ module.exports = function(RED) {
                                     node.warn( data.result );
                                     break;
                                 case "get_thread_diagnostics":
+                                    node.warn( data.result );
+                                    break;
+                                case "check_node_update":
                                     node.warn( data.result );
                                     break;
                             }

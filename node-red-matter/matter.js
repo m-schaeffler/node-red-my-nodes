@@ -196,6 +196,14 @@ class MatterData {
                             break;
                     }
                     break;
+                case "40": // BasicInformation
+                    switch( attribute )
+                    {
+                        case "10": // SoftwareVersionString
+                            item.version = value;
+                            break;
+                    }
+                    break;
                 case "47": // Power Source
                     switch( attribute )
                     {

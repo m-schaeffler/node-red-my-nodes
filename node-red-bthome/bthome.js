@@ -235,6 +235,7 @@ module.exports = function(RED) {
                                 item.battery = rawdata.getUInt8();
                                 delete item.data?.battery;
                             }
+                            item.lowBattery ??= false;
                             break;
                         case 0x04:
                             setData( "pressure", rawdata.getUInt24() / 100 );
@@ -438,7 +439,8 @@ module.exports = function(RED) {
 
             function checkPid()
             {
-                if( pid < item.pid )
+                const battery = ( node.batteryState ? item.data?.battery : item.battery );
+                if( pid !== null && pid < item.pid )
                 {
                     if( pid <= 8 )
                     {
@@ -451,14 +453,16 @@ module.exports = function(RED) {
                         {
                             // reboot or power on
                             const now = Date.now();
-                            console.log( `${name}: rebooted` );
+                            console.log( `${name}: rebooted`, item.reboot, pid );
                             node.log( `${name}: rebooted` );
                             if( item.reboot )
                             {
-                                const delta = now - item.reboot;
-                                if( delta < 24*3600*1000 && ( node.batteryState ? item.data?.battery : item.battery ) < 50 )
+                                const delta   = now - item.reboot;
+                                console.log( " ", delta, battery )
+                                if( delta < 24*3600*1000 && battery < 66 )
                                 {
                                     node.warn( `${name}: 2nd reboot in 24h!` );
+                                    item.lowBattery = true;
                                 }
                             }
                             item.reboot = now;
@@ -474,6 +478,11 @@ module.exports = function(RED) {
                         }
                         return false;
                     }
+                }
+                if( item.lowBattery && battery > 85 )
+                {
+                    node.warn( `${name}: battery fine again` );
+                    item.lowBattery = false;
                 }
                 if( msg.payload.gateway )
                 {

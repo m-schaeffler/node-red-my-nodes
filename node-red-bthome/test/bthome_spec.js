@@ -375,6 +375,7 @@ describe( 'bthome Node', function () {
           data:    [68,0,1,1,94,46,57,69,125,0]
         } }); // reboot
         await delay(50);
+        n1.log.should.have.callCount(1);
         n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
@@ -386,10 +387,10 @@ describe( 'bthome Node', function () {
           addr:    "11:22:33:44:55:66",
           rssi:    -50,
           time:    Date.now(),
-          data:    [68,1,94,46,57,69,125,0]
+          data:    [68,1,4,46,57,69,125,0]
         } }); // no pid
         await delay(50);
-        n1.log.should.have.callCount(2);
+        n1.log.should.have.callCount(1);
         n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
@@ -521,7 +522,7 @@ describe( 'bthome Node', function () {
     });
   });
 
-  it('should decode unencrypted messages (Shelly Distance)', function (done) {
+  it('should decode unencrypted messages and overflow (Shelly Distance)', function (done) {
     let flow = [{ id:'flow', type:'tab' },
                 { id: "n1", type: "bthome", name: "test", statusPrefix:"State", devices:testDevices, batteryState:true, wires: [["n2"],["n3"]], z:"flow" },
                 { id: "n2", type: "helper", z: "flow" },
@@ -559,7 +560,7 @@ describe( 'bthome Node', function () {
           addr:    "11:22:33:44:55:66",
           rssi:    -50,
           time:    Date.now(),
-          data:    [68,0,1,0xF0,0x0A,0] // tbds
+          data:    [68,0,250,0xF0,0x0A,0] // tbds
         } });
         await delay(50);
         n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
@@ -567,13 +568,13 @@ describe( 'bthome Node', function () {
           addr:    "11:22:33:44:55:66",
           rssi:    -50,
           time:    Date.now(),
-          data:    [68,0,2,1,50,0x2c,0,0x40,0x12,0x34]
+          data:    [68,0,251,1,50,0x2c,0,0x40,0x12,0x34]
         } });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
-        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:2,encrypted:false},"UnitTest",{distance:13330,vibration:false,battery:50});
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:251,encrypted:false},"UnitTest",{distance:13330,vibration:false,battery:50});
         c1.should.match( 1 );
         c2.should.match( 0 );
         n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
@@ -584,6 +585,7 @@ describe( 'bthome Node', function () {
           data:    [68,0,3,1,45,0x2c,1,0x40,0x21,0x3]
          } });
         await delay(50);
+        n1.log.should.have.callCount(0);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
@@ -2156,6 +2158,140 @@ describe( 'bthome Node', function () {
         n1.data.should.have.ValidData("dev_unencrypted_2",{pid:67,encrypted:false},null,{});
         n1.should.have.a.property('statistics',{ok:2,err:0,old:0,dup:0});
         c1.should.match( 2 );
+        c2.should.match( 0 );
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
+  it('should detect reboots because of an almost empty battery', function (done) {
+    let flow = [{ id:'flow', type:'tab' },
+                { id: "n1", type: "bthome", name: "test", devices:testDevices, wires: [["n2"],["n3"]], z:"flow" },
+                { id: "n2", type: "helper", z: "flow" },
+                { id: "n3", type: "helper", z: "flow" }];
+    helper.load(node, flow, async function () {
+      let n1 = helper.getNode("n1");
+      let n2 = helper.getNode("n2");
+      let n3 = helper.getNode("n3");
+      let c1 = 0;
+      let c2 = 0;
+      n2.on("input", function (msg) {
+        try {
+          c1++;
+          switch( c1 )
+          {
+            case 1:
+            case 4:
+            case 5:
+              msg.should.have.a.property('topic','dev_unencrypted_1');
+              msg.should.have.a.property('payload',{ humidity: 57, temperature: 12.5 });
+              break;
+            case 2:
+            case 3:
+              msg.should.have.a.property('topic','dev_unencrypted_1');
+              msg.should.have.a.property('payload',{ humidity: 75, temperature: -5.5 });
+              break;
+            default:
+              done("too much messages");
+          }
+        }
+        catch(err) {
+          done(err);
+        }
+      });
+      n3.on("input", function (msg) {
+        c2++;
+      });
+      try {
+        n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('statusPrefix', "");
+        n1.should.have.a.property('devices');
+        n1.should.have.a.property('contextVar', "bthome");
+        n1.should.have.a.property('contextStore', "none");
+        n1.should.have.a.property('batteryState', false);
+        await delay(50);
+        n1.should.have.a.property('data', {} );
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          gateway: "UnitTest",
+          addr:    "11:22:33:44:55:66",
+          rssi:    -50,
+          time:    Date.now(),
+          data:    [68,0,1,0xF0,3,2]
+        } });
+        await delay(50);
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          gateway: "UnitTest",
+          addr:    "11:22:33:44:55:66",
+          rssi:    -50,
+          time:    Date.now(),
+          data:    [68,0,240,1,94,46,57,69,125,0]
+        } });
+        await delay(50);
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:240,encrypted:false,lowBattery:false},"UnitTest",{});
+        n1.log.should.have.callCount(0);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c1.should.match( 1 );
+        c2.should.match( 0 );
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          addr:    "11:22:33:44:55:66",
+          data:    [68,0,5,1,94,46,75,69,201,255]
+        } }); // 1st reboot
+        await delay(50);
+        n1.log.should.have.callCount(1);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        n1.should.have.a.property('data');
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:5,encrypted:false,lowBattery:false},null,{});
+        c1.should.match( 2 );
+        c2.should.match( 0 );
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          gateway: "UnitTest",
+          addr:    "11:22:33:44:55:66",
+          rssi:    -80,
+          time:    Date.now(),
+          data:    [68,0,240,1,4,46,75,69,201,255]
+        } }); // again high pid
+        await delay(50);
+        n1.log.should.have.callCount(1);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        n1.should.have.a.property('data');
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:240,lowBattery:false},null,{});
+        c1.should.match( 3 );
+        c2.should.match( 0 );
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          gateway: "UnitTest",
+          addr:    "11:22:33:44:55:66",
+          rssi:    -50,
+          time:    Date.now(),
+          data:    [68,0,1,1,40,46,57,69,125,0]
+        } }); // 2nd reboot
+        await delay(50);
+        n1.log.should.have.callCount(2);
+        n1.warn.should.have.callCount(1);
+        n1.error.should.have.callCount(0);
+        n1.should.have.a.property('data');
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:1,encrypted:false,battery:40,lowBattery:true},"UnitTest",{});
+        c1.should.match( 4 );
+        c2.should.match( 0 );
+        n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
+          gateway: "UnitTest",
+          addr:    "11:22:33:44:55:66",
+          rssi:    -50,
+          time:    Date.now(),
+          data:    [68,0,2,1,90,46,57,69,125,0]
+        } }); // full battery
+        await delay(50);
+        n1.log.should.have.callCount(2);
+        n1.warn.should.have.callCount(2);
+        n1.error.should.have.callCount(0);
+        n1.should.have.a.property('data');
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:2,encrypted:false,battery:90,lowBattery:false},"UnitTest",{});
+        c1.should.match( 5 );
         c2.should.match( 0 );
         done();
       }

@@ -74,3 +74,16 @@ exports.int2CCC = function(i,space=false)
 {
     return i.toString().padStart( 3, space ? "\u2007" : "0" );
 }
+
+// pysikal
+exports.calcHumAbs = function(payload)
+{
+    // absolute Feuchtigkeit
+    const T  = payload.temperature;
+    const rh = payload.humidity;
+    if( T !== undefined && rh !== undefined )
+    {
+        payload.humid_abs = ( 6.112 * Math.exp((17.67 * T)/(T+243.5)) * rh * 2.1674 ) / (273.15+T); // g/m³
+    }
+}
+

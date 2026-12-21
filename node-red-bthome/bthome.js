@@ -438,16 +438,42 @@ module.exports = function(RED) {
 
             function checkPid()
             {
-                if( pid < item.pid &&
-                    !( pid <= 16 || ( pid <= 50 && item.pid >= 200 ) ) )
+                if( pid < item.pid )
                 {
-                    // veraltete Nachricht und nicht reboot
-                    node.statistics.old++;
-                    if( pid < item.pid - 1 )
+                    if( pid <= 8 )
                     {
-                        node.warn( `old ble message ${name} from ${msg.payload.gateway} dropped, ${pid} < ${item.pid}` );
+                        if( item.pid >= 255-8 )
+                        {
+                            // overflow
+                            console.log( `${name}: pid overflow` )
+                        }
+                        else
+                        {
+                            // reboot or power on
+                            const now = Date.now();
+                            console.log( `${name}: rebooted` );
+                            node.log( `${name}: rebooted` );
+                            if( item.reboot )
+                            {
+                                const delta = now - item.reboot;
+                                if( delta < 24*3600*1000 && ( node.batteryState ? item.data?.battery : item.battery ) < 50 )
+                                {
+                                    node.warn( `${name}: 2nd reboot in 24h!` );
+                                }
+                            }
+                            item.reboot = now;
+                        }
                     }
-                    return false;
+                    else
+                    {
+                        // outdated message
+                        node.statistics.old++;
+                        if( pid < item.pid - 1 )
+                        {
+                            node.warn( `old ble message ${name} from ${msg.payload.gateway} dropped, ${pid} < ${item.pid}` );
+                        }
+                        return false;
+                    }
                 }
                 if( msg.payload.gateway )
                 {

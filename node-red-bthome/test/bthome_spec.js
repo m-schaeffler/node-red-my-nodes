@@ -197,6 +197,7 @@ describe( 'bthome Node', function () {
           data:    [69,0,54,1,94,46,57,69,125,0]
         } }); // encrypted without key
         await delay(50);
+        n1.log.should.have.callCount(0);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(9);
         n1.should.have.a.property('data', {} );
@@ -359,6 +360,7 @@ describe( 'bthome Node', function () {
           data:    [68,0,24,1,4,46,75,69,201,255]
         } }); // old data
         await delay(50);
+        n1.log.should.have.callCount(0);
         n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
@@ -387,6 +389,7 @@ describe( 'bthome Node', function () {
           data:    [68,1,94,46,57,69,125,0]
         } }); // no pid
         await delay(50);
+        n1.log.should.have.callCount(2);
         n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
@@ -502,6 +505,7 @@ describe( 'bthome Node', function () {
           data:    [68,0,128,5,0,0,0,0x2D,1,0x3F,0,0]
         } }); // next message
         await delay(50);
+        n1.log.should.have.callCount(0);
         n1.warn.should.have.callCount(1);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');

@@ -447,18 +447,15 @@ module.exports = function(RED) {
                         if( item.pid >= 255-8 )
                         {
                             // overflow
-                            console.log( `${name}: pid overflow` )
                         }
                         else
                         {
                             // reboot or power on
                             const now = Date.now();
-                            console.log( `${name}: rebooted`, item.reboot, pid );
                             node.log( `${name}: rebooted` );
                             if( item.reboot )
                             {
-                                const delta   = now - item.reboot;
-                                console.log( " ", delta, battery )
+                                const delta = now - item.reboot;
                                 if( delta < 24*3600*1000 && battery < 66 )
                                 {
                                     node.warn( `${name}: 2nd reboot in 24h!` );

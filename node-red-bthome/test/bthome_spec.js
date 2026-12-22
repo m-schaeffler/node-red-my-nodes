@@ -1450,7 +1450,7 @@ describe( 'bthome Node', function () {
           addr:    "11:22:33:44:55:66",
           rssi:    -50,
           time:    Date.now(),
-          data:    [68,0,1,0xF0,0x1D,0x20] // tbds
+          data:    [68,0,1,0xF0,0x1D,0x20]
         } });
         await delay(50);
         n1.receive({ topic:"Shelly2/NodeRed/bleraw", payload: {
@@ -1472,13 +1472,13 @@ describe( 'bthome Node', function () {
           addr:    "11:22:33:44:55:66",
           rssi:    -50,
           time:    Date.now(),
-          data:    [64,0,105,38,0,67,0,0,74,252,8,92,0,0,0,0]
+          data:    [64,0,1,38,0,67,0,0,74,252,8,92,0,0,0,0]
         } });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         n1.should.have.a.property('data');
-        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:105,encrypted:false},"UnitTest",{ energy:[0,0], raw:Buffer.from([0,0]), power:0, voltage:230 });
+        n1.data.should.have.ValidData("dev_unencrypted_1",{pid:1,encrypted:false},"UnitTest",{ energy:[0,0], raw:Buffer.from([0,0]), power:0, voltage:230 });
         n1.should.have.a.property('statistics',{ok:3,err:0,old:0,dup:0});
         c1.should.match( 2 );
         c2.should.match( 0 );

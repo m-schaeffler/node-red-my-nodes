@@ -1,0 +1,34 @@
+{
+    "name": "@mschaeffler/node-red-prediction",
+    "version": "0.1.0",
+    "description": "Node Red nodes to predict actions out of historic events",
+    "author": {
+        "name": "Mathias Schäffler",
+        "url": "https://github.com/m-schaeffler"
+    },
+    "license": "LGPL-2.1",
+    "keywords": [
+        "node-red",
+        "prediction"
+    ],
+    "bugs": {
+        "url": "https://github.com/m-schaeffler/node-red-my-nodes/tree/main/node-red-prediction/issues"
+    },
+    "homepage": "https://github.com/m-schaeffler/node-red-my-nodes/tree/main/node-red-prediction",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/m-schaeffler/node-red-my-nodes.git"
+    },
+    "node-red": {
+        "version": ">=3.1.0",
+        "nodes": {
+            "predictionMatrix": "prediction_matrix.js"
+        }
+    },
+    "engines": {
+        "node": ">=26"
+    },
+    "scripts": {
+        "test": "mocha \"test/*_spec.js\""
+    }
+}

@@ -2,7 +2,8 @@ module.exports = function(RED) {
 
     function PredictionMatrixNode(config) {
         RED.nodes.createNode(this,config);
-        var node = this;
+        var node     = this;
+        var context  = this.context();
         this.hourParts      = Number( config.hourParts ?? 2 );
         this.valueDefault   = Number( config.valueDefault ?? 90 );
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );
@@ -13,7 +14,7 @@ module.exports = function(RED) {
         node.status( "" );
         if( node.contextStore !== "none" )
         {
-            node.context.get( "data", node.contextStore, function(err,value)
+            context.get( "data", node.contextStore, function(err,value)
             {
                 if( err )
                 {
@@ -25,9 +26,12 @@ module.exports = function(RED) {
                     if( value !== undefined )
                     {
                         let help = true;
-                        for( const m of data.matrices )
+                        for( const m in value.matrices )
                         {
-                            help &&= m.length == node.hourParts*24;
+                            for( const d of value.matrices[m] )
+                            {
+                                help &&= d.length == node.hourParts*24;
+                            }
                         }
                         if( help )
                         {
@@ -120,7 +124,7 @@ module.exports = function(RED) {
 
                 if( node.contextStore != "none" )
                 {
-                    node.context.set( "data", node.data, node.contextStore );
+                    context.set( "data", node.data, node.contextStore );
                 }
                 node.status({ fill: color, shape: "dot", text: matrix[day][time] });
             }

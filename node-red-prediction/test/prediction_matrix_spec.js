@@ -16,6 +16,22 @@ describe( 'predictionMatrix Node', function () {
       helper.startServer(done);
   });
 
+  function initContext(done) {
+    Context.init({
+      contextStorage: {
+        memoryOnly: {
+          module: "memory"
+        },
+        storeInFile: {
+          module: "memory"
+        }
+      }
+    });
+    Context.load().then(function () {
+      done();
+    });
+  }
+
   afterEach(function(done) {
       helper.unload().then(function() {
           return Context.clean({allNodes: {}});
@@ -442,6 +458,70 @@ describe( 'predictionMatrix Node', function () {
         done(err);
       }
     });
+  });
+
+  it('should store data in memory context', function (done) {
+    let flow = [{ id: "n1", type: "predictionMatrix", valueDefault:'60', contextStore:"memoryOnly", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, function () {
+     initContext(async function () {
+      let n1 = helper.getNode("n1");
+      let n2 = helper.getNode("n2");
+      let c = 0;
+      n2.on("input", function (msg) {
+        console.log(msg);
+        c++;
+        done("too many outputs");
+      });
+      try {
+        n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('valueDefault', 60);
+        n1.should.have.a.property('valueTrigger', 40);
+        n1.should.have.a.property('valueThreshold', 140);
+        n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('contextStore', "memoryOnly");
+        await delay(400);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        should.not.exist( n1.context().get("data") );
+        n1.receive({ topic: "setMode", payload: "work" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        checkData(n1,'work',60,60);
+        should.exist( n1.context().get("data") );
+        await helper._redNodes.stopFlows();
+        await helper._redNodes.startFlows();
+        n1 = helper.getNode("n1");
+        n2 = helper.getNode("n2");
+        n2.on("input", function (msg) {
+          console.log(msg);
+          c++;
+          done("too many outputs");
+        });
+        n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('valueDefault', 60);
+        n1.should.have.a.property('valueTrigger', 40);
+        n1.should.have.a.property('valueThreshold', 140);
+        n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('contextStore', "memoryOnly");
+        await delay(400);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        should.exist( n1.context().get("data") );
+        checkData(n1,'work',60,60);
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+   });
   });
 
 });

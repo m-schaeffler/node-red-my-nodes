@@ -45,7 +45,7 @@ module.exports = function(RED) {
 
         function resetData()
         {
-            node.data = { mode:null, blocked:null, matrices:{} };
+            node.data = { mode:null, blocked:false, matrices:{} };
         }
 
         node.on('input', function(msg,send,done) {
@@ -85,15 +85,11 @@ module.exports = function(RED) {
                         resetData();
                         break;
                     case "cyclic":
-                        if( matrix[day][time] > node.valueThreshold )
+                        if( matrix[day][time] > node.valueThreshold && ! node.data.blocked )
                         {
                             color = "green";
                             send( { topic:node.data.mode, payload:true } );
                             node.data.blocked = true;
-                        }
-                        else
-                        {
-                            node.data.blocked = false;
                         }
                         break;
                     case "newDay":
@@ -103,17 +99,19 @@ module.exports = function(RED) {
                         }
                         break;
                     case "trigger":
-                        if( ! node.data.blocked )
+                        if( msg.payload )
                         {
-                            matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
+                            if( ! node.data.blocked )
+                            {
+                                matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
+                                node.data.blocked = true;
+                            }
+                            else
+                            {
+                                console.log( "output blocked" );
+                            }
                         }
                         else
-                        {
-                            node.warn( "output blocked" );
-                        }
-                        break;
-                    case "state":
-                        if( ! msg.payload )
                         {
                             node.data.blocked = false;
                         }

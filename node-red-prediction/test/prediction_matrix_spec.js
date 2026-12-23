@@ -32,9 +32,100 @@ describe( 'bthome Node', function () {
       let n1 = helper.getNode("n1");
       try {
         n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('valueDefault', 90);
+        n1.should.have.a.property('valueTrigger', 40);
+        n1.should.have.a.property('valueThreshold', 120);
+        n1.should.have.a.property('dayFactor', 0.98);
         n1.should.have.a.property('contextStore', "none");
+        await delay(400);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        n1.should.have.a.property('data', {mode:null,matrices:{}} );
+        should.not.exist( n1.context().get("data") );
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
+  function checkData(n1,mode,value)
+  {
+    const now     = Temporal.Now.zonedDateTimeISO();
+    const nowDay  = now.dayOfWeek - 1;
+    const nowTime = Math.floor( n1.hourParts * ( now.hour + now.minute / 60 ) );
+
+    n1.should.have.a.property('data');
+    n1.data.should.have.a.property('mode',mode);
+    n1.data.should.have.a.property('matrices').which.is.an.Object();
+    n1.data.matrices.should.have.a.property(mode).which.is.an.Array();
+    for( const d in n1.data.matrices[mode] )
+    {
+      const day = n1.data.matrices[mode][d];
+      day.should.be.an.Array();
+      day.should.have.length( 24*n1.hourParts );
+      for( const time of day )
+      {
+        time.should.match( d==nowDay ? value : n1.valueDefault );
+      }
+    }
+  }
+
+  it('should process cyclics and reset', function (done) {
+    let flow = [{ id: "n1", type: "predictionMatrix", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" }];
+    helper.load(node, flow, async function () {
+      let n1 = helper.getNode("n1");
+      let n2 = helper.getNode("n2");
+      let c = 0;
+      n2.on("input", function (msg) {
+        console.log(msg);
+        done("too many outputs");
+      });
+      try {
+        n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('valueDefault', 90);
+        n1.should.have.a.property('valueTrigger', 40);
+        n1.should.have.a.property('valueThreshold', 120);
+        n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('contextStore', "none");
+        await delay(400);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        n1.receive({ topic: "cyclic", payload: "work" });
         await delay(50);
-        n1.should.have.a.property('data', {} );
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        checkData(n1,'work',90);
+        n1.receive({ topic: "cyclic" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        checkData(n1,'work',90);
+        n1.receive({ topic: "newDay" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        checkData(n1,'work',88);
+        n1.receive({ topic: "init" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        checkData(n1,'work',88);
+        n1.receive({ topic: "reset" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(0);
+        n1.should.have.a.property('data', {mode:null,matrices:{}});
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -44,58 +135,6 @@ describe( 'bthome Node', function () {
     });
   });
 /*
-  it('should process device data', function (done) {
-    const devicesJson = '{ \
-        "11:22:33:44:55:66": { "topic": "device1" }, \
-        "00:00:00:00:00:11": { "topic": "device2", "key": "" }, \
-        "0f:0e:0d:0c:0b:0a": { "topic": "device3", "key": [] }, \
-        "00:00:00:00:00:22": { "topic": "device4", "key": "--------------------------------" }, \
-        "00:01:02:03:04:05": { "topic": "device5", "key": "00112233445566778899AABBCCDDEEFF" }, \
-        "00:10:20:30:40:50": { "topic": "device6", "key": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] } }';
-    let flow = [{ id: "n1", type: "bthome", name: "test", devices:devicesJson, z:"flow" }];
-    helper.load(node, flow, async function () {
-      let n1 = helper.getNode("n1");
-      try {
-        n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('devices');
-        n1.should.have.a.property('contextVar', "bthome");
-        n1.should.have.a.property('contextStore', "none");
-        n1.should.have.a.property('batteryState', false);
-        let d = n1.devices;
-        d.should.be.an.Object();
-        function testDevice(dev,topic,key)
-        {
-          d.should.have.a.property(dev);
-          d[dev].should.be.an.Object();
-          d[dev].should.have.a.property("topic",topic);
-          if( key )
-          {
-            d[dev].should.have.a.property("key",key);
-          }
-          else
-          {
-            d[dev].should.have.a.property("key",null);
-          }
-        }
-        testDevice("11:22:33:44:55:66","device1");
-        testDevice("00:00:00:00:00:11","device2");
-        testDevice("0f:0e:0d:0c:0b:0a","device3",Buffer.alloc(0));
-        testDevice("00:00:00:00:00:22","device4",Buffer.alloc(16));
-        testDevice("00:01:02:03:04:05","device5",Buffer.from([0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0xAA,0xBB,0xCC,0xDD,0xEE,0xFF]));
-        testDevice("00:10:20:30:40:50","device6",Buffer.from([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]));
-        await delay(50);
-        n1.log.should.have.callCount(2);
-        n1.should.have.a.property('data', {} );
-        should.not.exist( n1.context().flow.get("bthome") );
-        should.not.exist( n1.context().flow.get("bthome-stat") );
-        done();
-      }
-      catch(err) {
-        done(err);
-      }
-    });
-  });
-
   const testDevices = '{ \
     "11:22:33:44:55:66": { "topic": "dev_unencrypted_1" }, \
     "00:01:02:03:04:05": { "topic": "dev_unencrypted_2" }, \

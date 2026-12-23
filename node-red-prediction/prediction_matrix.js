@@ -24,7 +24,15 @@ module.exports = function(RED) {
                     //console.log( "context read", value );
                     if( value !== undefined )
                     {
-                        node.data = value;
+                        let help = true;
+                        for( const m of data.matrices )
+                        {
+                            help &&= m.length == node.hourParts*24;
+                        }
+                        if( help )
+                        {
+                            node.data = value;
+                        }
                     }
                 }
             } );
@@ -33,12 +41,12 @@ module.exports = function(RED) {
 
         function resetData()
         {
-            node.data = { mode:null, matrices:{} };
+            node.data = { mode:null, blocked:null, matrices:{} };
         }
 
         node.on('input', function(msg,send,done) {
-            //console.log(msg);
-            if( typeof msg.payload == "string" )
+            console.log(msg.topic);
+            if( msg.payload === null || typeof msg.payload == "string" )
             {
                 node.data.mode = msg.payload;
             }
@@ -51,22 +59,23 @@ module.exports = function(RED) {
                 let matrix = node.data.matrices[node.data.mode];
                 if( matrix === undefined )
                 {
-                    matrix = Array(
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault ),
-                        Array(48).fill( node.valueDefault )
+                    node.data.matrices[node.data.mode] = matrix = Array(
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
+                        Array( node.hourParts * 24 ).fill( node.valueDefault )
                     );
-                    node.data.matrices[node.data.mode] = matrix;
                 }
 
                 let color = "gray";
                 switch( msg.topic )
                 {
                     case "init":
+                    case "setMode":
+                        node.data.blocked = false;
                         break;
                     case "reset":
                         resetData();
@@ -76,8 +85,12 @@ module.exports = function(RED) {
                         {
                             color = "green";
                             send( { topic:node.data.mode, payload:true } );
+                            node.data.blocked = true;
                         }
-                        //context.set( "blocked", Boolean( output ) );
+                        else
+                        {
+                            node.data.blocked = false;
+                        }
                         break;
                     case "newDay":
                         for( const t in matrix[day] )
@@ -86,15 +99,19 @@ module.exports = function(RED) {
                         }
                         break;
                     case "trigger":
-                        //if( ! context.get( "blocked" ) )
+                        if( ! node.data.blocked )
                         {
                             matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
+                        }
+                        else
+                        {
+                            node.warn( "output blocked" );
                         }
                         break;
                     case "state":
                         if( ! msg.payload )
                         {
-                            //context.set( "blocked", false );
+                            node.data.blocked = false;
                         }
                         break;
                     default:

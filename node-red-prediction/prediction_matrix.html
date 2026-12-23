@@ -75,42 +75,43 @@
 
 <script type="text/x-red" data-help-name="predictionMatrix">
 
-    <p>A Node Red node to .</p>
+    <p>A Node Red node to predict user events.</p>
+
+    <p>The idea is from this project: <a href="https://github.com/MakeMagazinDE/Warmduscher/blob/master/README_Autor.md#learning-matrix">Warmduscher</a>, but only 
+    the real prediction state machine is here implemented.</p>
     
     <h3>Input</h3>
     <dl class="message-properties">
-        <dt>payload <span class="property-type">object</span></dt>
-        <dd> data from Shelly script</dd>
-        <dt>resync <span class="property-type">boolean</span></dt>
-        <dd> if set to yes, allow all packed ids; to resync after some issue</dd>
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd> command</dd>
+        <dt>payload <span class="property-type"></span></dt>
+        <dd> data for the command</dd>
     </dl>
+
+    <h4>Commands</h4>
     
     <h3>Output</h3>
     <dl class="message-properties">
         <dt>topic <span class="property-type">string</span></dt>
-        <dd> <code>State-Prefix</code> + name of the device</dd>
-        <dt>payload <span class="property-type"></span></dt>
-        <dd> decoded state data</dd>
+        <dd> mode</dd>
+        <dt>payload <span class="property-type">boolean</span></dt>
+        <dd> <code>true</code> to trigger something, when it is predicted</dd>
     </dl>
     
     <h3>Parameters</h3>
     <dl class="message-properties">
-        <dt>Devices <span class="property-type">object</span></dt>
-        <dd> configuration of the BT-Home devices.</dd>
-        <dt>counter is times <span class="property-type">Boolean</span></dt>
-        <dd> the counter in encrypted messages is checked again the actual time.</dd>
-        <dt>Status-Prefix <span class="property-type">string</span></dt>
-        <dd> prefix for the topic for state output.</dd>
-        <dt>Event-Prefix <span class="property-type">string</span></dt>
-        <dd> prefix for the topic for event output.</dd>
-        <dt>Context-Variable <span class="property-type">string</span></dt>
-        <dd> name of the variable in flow context storage.</dd>
+        <dt>parts of the hour <span class="property-type">number</span></dt>
+        <dd> in how many parts an hour is devided, must match with the <code>cyclic</code> command.</dd>
+        <dt>default value <span class="property-type">number</span></dt>
+        <dd> default value for the prediction matrix.</dd>
+        <dt>trigger increase <span class="property-type">number</span></dt>
+        <dd> increase of the value in case of a <code>trigger</code> command.</dd>
+        <dt>output threshold <span class="property-type">number</span></dt>
+        <dd> if the value is over this number, a prediction is sent out.</dd>
+        <dt>day factor <span class="property-type">number</span></dt>
+        <dd> the factor is multiplied with this float at the <code>newDay</code> command.</dd>
         <dt>Contextstore <span class="property-type">string</span></dt>
         <dd>  context store to be used.</dd>
-        <dt>battery is state <span class="property-type">Boolean</span></dt>
-        <dd> battery level is included in state message.</dd>
-        <dt>motion is state <span class="property-type">Boolean</span></dt>
-        <dd> motion is a state, not an event.</dd>
     </dl>
     
 </script>

@@ -6,7 +6,7 @@ module.exports = function(RED) {
         this.hourParts      = Number( config.hourParts ?? 2 );
         this.valueDefault   = Number( config.valueDefault ?? 90 );
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );
-        this.valueThreshold = Number( config.valueThreshold ?? 120 );
+        this.valueThreshold = Number( config.valueThreshold ?? 140 );
         this.dayFactor      = Number( config.dayFactor ?? 0.98 );
         this.contextStore   = config.contextStore ?? "none";
         resetData();
@@ -37,7 +37,7 @@ module.exports = function(RED) {
         }
 
         node.on('input', function(msg,send,done) {
-            console.log(msg);
+            //console.log(msg);
             if( typeof msg.payload == "string" )
             {
                 node.data.mode = msg.payload;
@@ -47,7 +47,6 @@ module.exports = function(RED) {
                 const now  = Temporal.Now.zonedDateTimeISO();
                 const day  = now.dayOfWeek - 1;
                 const time = Math.floor( node.hourParts * ( now.hour + now.minute / 60 ) );
-                console.log( " now", day, time );
 
                 let matrix = node.data.matrices[node.data.mode];
                 if( matrix === undefined )
@@ -76,7 +75,7 @@ module.exports = function(RED) {
                         if( matrix[day][time] > node.valueThreshold )
                         {
                             color = "green";
-                            send( { topic:mode, payload:true } );
+                            send( { topic:node.data.mode, payload:true } );
                         }
                         //context.set( "blocked", Boolean( output ) );
                         break;

@@ -4,6 +4,11 @@
         color: '#E9967A',
         defaults: {
             name: {value:""},
+            hourParts:{value:"2",required:true, validate:RED.validators.number()},
+            valueDefault:{value:"90",required:true, validate:RED.validators.number()},
+            valueTrigger:{value:"40",required:true, validate:RED.validators.number()},
+            valueThreshold:{value:"120",required:true, validate:RED.validators.number()},
+            dayFactor:{value:"0.98",required:true, validate:RED.validators.number()},
             contextStore:{value:"none",required:true}
         },
         inputs:1,
@@ -43,40 +48,28 @@
         <input type="text" id="node-input-name" placeholder="Name">
     </div>
     <div class="form-row">
-        <label for="node-input-counterMode"><i class="fa fa-clock-o"></i> Countermode</label>
-        <select type="text" id="node-input-counterMode">
-            <option value="none">no check</option>
-            <option value="rising">always rising</option>
-            <option value="time">time stamp</option>
-        </select>
+        <label for="node-input-hourParts"><i class="fa fa-"></i> parts of the hour</label>
+        <input type="number" id="node-input-hourParts"></input>
     </div>
     <div class="form-row">
-        <label for="node-input-statusPrefix"><i class="fa fa-star"></i> Status-Prefix</label>
-        <input type="text" id="node-input-statusPrefix"></input>
+        <label for="node-input-valueDefault"><i class="fa fa-step-forward"></i> default value</label>
+        <input type="number" id="node-input-valueDefault"></input>
     </div>
     <div class="form-row">
-        <label for="node-input-eventPrefix"><i class="fa fa-star-o"></i> Event-Prefix</label>
-        <input type="text" id="node-input-eventPrefix"></input>
+        <label for="node-input-valueTrigger"><i class="fa fa-level-up"></i> trigger increase</label>
+        <input type="number" id="node-input-valueTrigger"></input>
+    </div>
+    <div class="form-row">
+        <label for="node-input-valueThreshold"><i class="fa fa-chevron-up"></i> output threshold</label>
+        <input type="number" id="node-input-valueThreshold"></input>
+    </div>
+    <div class="form-row">
+        <label for="node-input-dayFactor"><i class="fa fa-moon-o"></i> day factor</label>
+        <input type="number" id="node-input-dayFactor"></input>
     </div>
     <div class="form-row">
         <label for="node-input-contextStore"><i class="fa fa-database"></i> Contextstore</label>
         <select type="text" id="node-input-contextStore"></select>
-    </div>
-    <div class="form-row" id="node-contextVar-line">
-        <label for="node-input-contextVar"><i class="fa fa-database"></i> Context-Variable</label>
-        <input type="text" id="node-input-contextVar"></input>
-    </div>
-    <div class="form-row">
-        <label for="node-input-batteryState"><i class="fa fa-"></i> battery is state</label>
-        <input type="checkbox" id="node-input-batteryState" style="display:inline-block; width:20px; vertical-align:baseline;">
-    </div>
-    <div class="form-row">
-        <label for="node-input-motionState"><i class="fa fa-"></i> motion is state</label>
-        <input type="checkbox" id="node-input-motionState" style="display:inline-block; width:20px; vertical-align:baseline;">
-    </div>
-    <div class="form-row node-input-devices-container-row">
-        <label for="node-input-devices"><i class="fa fa-bluetooth-b"></i> Devices</label>
-        <ol id="node-input-devices-container"></ol>
     </div>
 </script>
 

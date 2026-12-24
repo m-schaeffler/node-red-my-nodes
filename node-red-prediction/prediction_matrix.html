@@ -4,7 +4,7 @@
         color: '#E9967A',
         defaults: {
             name: {value:""},
-            hourParts:{value:"2",required:true, validate:RED.validators.number()},
+            predConfig:{value:"",type:"predictionConfig",required:true},
             valueDefault:{value:"90",required:true, validate:RED.validators.number()},
             valueTrigger:{value:"40",required:true, validate:RED.validators.number()},
             valueThreshold:{value:"140",required:true, validate:RED.validators.number()},
@@ -15,7 +15,7 @@
         outputs:1,
         icon: "font-awesome/fa-calendar",
         label: function() {
-            return this.name||"predictionMatrix";
+            return this.name||"predMatrix";
         },
         labelStyle: function() {
             return this.name?"node_label_italic":"";
@@ -48,8 +48,8 @@
         <input type="text" id="node-input-name" placeholder="Name">
     </div>
     <div class="form-row">
-        <label for="node-input-hourParts"><i class="fa fa-"></i> parts of the hour</label>
-        <input type="number" id="node-input-hourParts"></input>
+        <label for="node-input-predConfig"><i class="fa fa-cog"></i> group config</label>
+        <input type="number" id="node-input-predConfig"></input>
     </div>
     <div class="form-row">
         <label for="node-input-valueDefault"><i class="fa fa-step-forward"></i> default value</label>
@@ -65,7 +65,7 @@
     </div>
     <div class="form-row">
         <label for="node-input-dayFactor"><i class="fa fa-moon-o"></i> day factor</label>
-        <input type="number" id="node-input-dayFactor"></input>
+        <input type="text" id="node-input-dayFactor"></input>
     </div>
     <div class="form-row">
         <label for="node-input-contextStore"><i class="fa fa-database"></i> Contextstore</label>
@@ -91,12 +91,11 @@
     <h4>Commands</h4>
     <ul>
       <li><code>init</code> internally used, not intended for user</li>
-      <li><code>setMode</code> sets the mode to <code>msg.payload</code>; this can be a string or <code>null</code></li>
+      <li><code>setMode</code> sets the mode to <code>msg.payload</code>; this can be a <code>string</code> or <code>null</code></li>
       <li><code>reset</code> resets the node to initial condition</li>
-      <li><code>cyclic</code> </li>
-      <li><code>newDay</code> </li>
-      <li><code>trigger</code> </li>
-      <li><code>state</code> </li>
+      <li><code>cyclic</code> cyclic every 60min/<code>parts of the hour</code></li>
+      <li><code>newDay</code> cyclic at 00:00 time</li>
+      <li><code>trigger</code> on / off feedback of the controled device; must be <code>boolean</code></li>
     </ul>
     
     <h3>Output</h3>
@@ -109,8 +108,8 @@
     
     <h3>Parameters</h3>
     <dl class="message-properties">
-        <dt>parts of the hour <span class="property-type">number</span></dt>
-        <dd> in how many parts an hour is devided, must match with the <code>cyclic</code> command.</dd>
+        <dt>group config <span class="property-type">predConfig</span></dt>
+        <dd> common configuration data for the group.</dd>
         <dt>default value <span class="property-type">number</span></dt>
         <dd> default value for the prediction matrix.</dd>
         <dt>trigger increase <span class="property-type">number</span></dt>

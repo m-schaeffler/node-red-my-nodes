@@ -1,0 +1,36 @@
+<script type="text/javascript">
+    RED.nodes.registerType('predictionConfig',{
+        category: 'config',
+        defaults: {
+            name: {value:""},
+            hourParts:{value:"2",required:true, validate:RED.validators.number()}
+        },
+        label: function() {
+            return this.name || "predConfig";
+        },
+        labelStyle: function() {
+            return this.name?"node_label_italic":"";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="predictionConfig">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-config-input-name">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-hourParts"><i class="fa fa-hourglass-half"></i> parts of the hour</label>
+        <input type="number" id="node-config-input-hourParts"></input>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="predictionConfig">
+    <p>This node contains the common configuration data for a prediction group.</p>
+
+    <h3>Parameters</h3>
+    <dl class="message-properties">
+        <dt>parts of the hour <span class="property-type">number</span></dt>
+        <dd> in how many parts an hour is devided, must match with the <code>cyclic</code> command.</dd>
+    </dl>
+</script>

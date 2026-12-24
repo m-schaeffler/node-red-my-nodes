@@ -2,6 +2,8 @@ var should = require("should");
 var Context= require("/usr/lib/node_modules/node-red/node_modules/@node-red/runtime/lib/nodes/context/");
 var helper = require("node-red-node-test-helper");
 var node   = require("../prediction_matrix.js");
+var predConfig = require("../prediction_config.js");
+require("./prediction_config_spec.js");
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -48,7 +50,7 @@ describe( 'predictionMatrix Node', function () {
       let n1 = helper.getNode("n1");
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig', null);
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -71,7 +73,7 @@ describe( 'predictionMatrix Node', function () {
   {
     const now     = Temporal.Now.zonedDateTimeISO();
     const nowDay  = now.dayOfWeek - 1;
-    const nowTime = Math.floor( n1.hourParts * ( now.hour + now.minute / 60 ) );
+    const nowTime = Math.floor( n1.predConfig.hourParts * ( now.hour + now.minute / 60 ) );
 
     n1.should.have.a.property('data');
     n1.data.should.have.a.property('mode',mode);
@@ -88,7 +90,7 @@ describe( 'predictionMatrix Node', function () {
     {
       const day = n1.data.matrices[mode][d];
       day.should.be.an.Array();
-      day.should.have.length( 24*n1.hourParts );
+      day.should.have.length( 24*n1.predConfig.hourParts );
       for( const t in day )
       {
         const time = day[t];
@@ -98,11 +100,14 @@ describe( 'predictionMatrix Node', function () {
   }
 
   it('should process cyclics and reset', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, async function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
+      let nc = helper.getNode("nc");
       let c = 0;
       n2.on("input", function (msg) {
         console.log(msg);
@@ -111,7 +116,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -161,9 +166,11 @@ describe( 'predictionMatrix Node', function () {
   });
 
   it('should process invalid input', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, async function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
       let c = 0;
@@ -174,7 +181,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -218,9 +225,11 @@ describe( 'predictionMatrix Node', function () {
   });
 
   it('should process triggers', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", dayFactor:'0.8', name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, async function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
       let c = 0;
@@ -237,7 +246,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -308,9 +317,11 @@ describe( 'predictionMatrix Node', function () {
   });
 
   it('should support null mode', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", dayFactor:'0.8', name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, async function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
       let c = 0;
@@ -327,7 +338,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -397,9 +408,11 @@ describe( 'predictionMatrix Node', function () {
   });
 
   it('should unblock with switching off', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", valueThreshold:'120', name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, async function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", valueThreshold:'120', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
       let c = 0;
@@ -410,7 +423,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 90);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 120);
@@ -454,9 +467,11 @@ describe( 'predictionMatrix Node', function () {
   });
 
   it('should store data in memory context', function (done) {
-    let flow = [{ id: "n1", type: "predictionMatrix", valueDefault:'60', contextStore:"memoryOnly", name: "test", wires: [["n2"]], z:"flow" },
-                { id: "n2", type: "helper" }];
-    helper.load(node, flow, function () {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionMatrix", valueDefault:'60', contextStore:"memoryOnly", predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, function () {
      initContext(async function () {
       let n1 = helper.getNode("n1");
       let n2 = helper.getNode("n2");
@@ -468,7 +483,7 @@ describe( 'predictionMatrix Node', function () {
       });
       try {
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 60);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
@@ -496,7 +511,7 @@ describe( 'predictionMatrix Node', function () {
           done("too many outputs");
         });
         n1.should.have.a.property('name', 'test');
-        n1.should.have.a.property('hourParts', 2);
+        n1.should.have.a.property('predConfig').which.is.an.Object();
         n1.should.have.a.property('valueDefault', 60);
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);

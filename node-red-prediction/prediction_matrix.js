@@ -4,7 +4,7 @@ module.exports = function(RED) {
         RED.nodes.createNode(this,config);
         var node     = this;
         var context  = this.context();
-        this.hourParts      = Number( config.hourParts ?? 2 );
+        this.predConfig     = RED.nodes.getNode( config.predConfig );
         this.valueDefault   = Number( config.valueDefault ?? 90 );
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );
         this.valueThreshold = Number( config.valueThreshold ?? 140 );
@@ -30,7 +30,7 @@ module.exports = function(RED) {
                         {
                             for( const d of value.matrices[m] )
                             {
-                                help &&= d.length == node.hourParts*24;
+                                help &&= d.length == node.predConfig.hourParts*24;
                             }
                         }
                         if( help )
@@ -58,19 +58,20 @@ module.exports = function(RED) {
             {
                 const now  = Temporal.Now.zonedDateTimeISO();
                 const day  = now.dayOfWeek - 1;
-                const time = Math.floor( node.hourParts * ( now.hour + now.minute / 60 ) );
+                const time = Math.floor( node.predConfig.hourParts * ( now.hour + now.minute / 60 ) );
 
                 let matrix = node.data.matrices[node.data.mode];
                 if( matrix === undefined )
                 {
+                    const hourParts = node.predConfig.hourParts;
                     node.data.matrices[node.data.mode] = matrix = Array(
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault ),
-                        Array( node.hourParts * 24 ).fill( node.valueDefault )
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault ),
+                        Array( hourParts * 24 ).fill( node.valueDefault )
                     );
                 }
 
@@ -105,10 +106,6 @@ module.exports = function(RED) {
                             {
                                 matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
                                 node.data.blocked = true;
-                            }
-                            else
-                            {
-                                console.log( "output blocked" );
                             }
                         }
                         else

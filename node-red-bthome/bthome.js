@@ -442,7 +442,7 @@ module.exports = function(RED) {
                 const battery = ( node.batteryState ? item.data?.battery : item.battery );
                 if( pid !== null && pid < item.pid )
                 {
-                    if( pid <= 8 )
+                    if( pid <= 16 )
                     {
                         if( item.pid >= 255-8 )
                         {

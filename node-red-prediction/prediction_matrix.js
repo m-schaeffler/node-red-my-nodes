@@ -56,9 +56,7 @@ module.exports = function(RED) {
             }
             if( node.data.mode )
             {
-                const now  = Temporal.Now.zonedDateTimeISO();
-                const day  = now.dayOfWeek - 1;
-                const time = Math.floor( node.predConfig.hourParts * ( now.hour + now.minute / 60 ) );
+                const {day,time} = node.predConfig.getDayTime();
 
                 let matrix = node.data.matrices[node.data.mode];
                 if( matrix === undefined )

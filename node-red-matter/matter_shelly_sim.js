@@ -1,5 +1,5 @@
 module.exports = function(RED) {
-    var color_convert = require( 'color-convert' );
+    var color_convert = require( 'color-convert' ).default;
 
     function MatterShellySimNode(config) {
         RED.nodes.createNode(this,config);

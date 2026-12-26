@@ -2,8 +2,8 @@ module.exports = function(RED) {
 
     function PredictionMatrixNode(config) {
         RED.nodes.createNode(this,config);
-        var node     = this;
-        var context  = this.context();
+        var node    = this;
+        var context = this.context();
         this.predConfig     = RED.nodes.getNode( config.predConfig );
         this.valueDefault   = Number( config.valueDefault ?? 90 );
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );

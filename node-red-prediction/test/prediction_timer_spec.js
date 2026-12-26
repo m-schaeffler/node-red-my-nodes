@@ -41,4 +41,33 @@ describe( 'predictionTimer Node', function () {
     });
   });
 
+  it('should output cyclic', function (done) {
+    let flow = [{ id: 'flow', type: 'tab' },
+                { id: "n1", type: "predictionTimer", predConfig: "nc", cyclicTime: "0.1", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n2", type: "helper" },
+                { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
+    helper.load([node,predConfig], flow, async function () {
+      let n1 = helper.getNode("n1");
+      let n2 = helper.getNode("n2");
+      let c = 0;
+      n2.on("input", function (msg) {
+        console.log(msg);
+        c++;
+        done("too many outputs");
+      });
+      try {
+        n1.should.have.a.property('name', 'test');
+        n1.should.have.a.property('predConfig').which.is.an.Object();
+        n1.should.have.a.property('cyclicTime',100);
+        await delay(400);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        done();
+      }
+      catch(err) {
+        done(err);
+      }
+    });
+  });
+
 });

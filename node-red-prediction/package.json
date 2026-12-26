@@ -23,7 +23,8 @@
         "version": ">=3.1.0",
         "nodes": {
             "predictionConfig": "prediction_config.js",
-            "predictionMatrix": "prediction_matrix.js"
+            "predictionMatrix": "prediction_matrix.js",
+            "predictionTimer": "prediction_timer.js"
         }
     },
     "engines": {

@@ -55,11 +55,12 @@ describe( 'predictionMatrix Node', function () {
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
         n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('blockingTime', 60_000);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
-        n1.should.have.a.property('data', {mode:null,blocked:false,matrices:{}} );
+        n1.should.have.a.property('data', {mode:null,matrices:{}} );
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -77,7 +78,7 @@ describe( 'predictionMatrix Node', function () {
 
     n1.should.have.a.property('data');
     n1.data.should.have.a.property('mode',mode);
-    n1.data.should.have.a.property('blocked',blocked);
+    //n1.data.should.have.a.property('blocked',blocked);
     n1.data.should.have.a.property('matrices').which.is.an.Object();
 
     if( mode == null )
@@ -121,6 +122,7 @@ describe( 'predictionMatrix Node', function () {
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
         n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('blockingTime', 60_000);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
@@ -155,7 +157,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        n1.should.have.a.property('data', {mode:null,blocked:false,matrices:{}});
+        n1.should.have.a.property('data', {mode:null,matrices:{}});
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -186,6 +188,7 @@ describe( 'predictionMatrix Node', function () {
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
         n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('blockingTime', 60_000);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
@@ -202,7 +205,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        n1.should.have.a.property('data', {mode:null,blocked:false,matrices:{}});
+        n1.should.have.a.property('data', {mode:null,matrices:{}});
         n1.receive({ topic: "foobar", payload:"test" });
         await delay(50);
         n1.receive({ topic: "cyclic" });
@@ -226,7 +229,7 @@ describe( 'predictionMatrix Node', function () {
 
   it('should process triggers', function (done) {
     let flow = [{ id: 'flow', type: 'tab' },
-                { id: "n1", type: "predictionMatrix", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n1", type: "predictionMatrix", blockingTime: "0", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
                 { id: "n2", type: "helper" },
                 { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
     helper.load([node,predConfig], flow, async function () {
@@ -251,6 +254,7 @@ describe( 'predictionMatrix Node', function () {
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
         n1.should.have.a.property('dayFactor', 0.8);
+        n1.should.have.a.property('blockingTime', 0);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
@@ -262,8 +266,7 @@ describe( 'predictionMatrix Node', function () {
         n1.error.should.have.callCount(0);
         c.should.match(0);
         checkData(n1,'work',90,90);
-        n1.receive({ topic: "trigger", payload: true });
-        n1.receive({ topic: "trigger", payload: false });
+        n1.receive({ topic: "trigger" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
@@ -275,8 +278,7 @@ describe( 'predictionMatrix Node', function () {
         n1.error.should.have.callCount(0);
         c.should.match(0);
         checkData(n1,'work',90,130);
-        n1.receive({ topic: "trigger", payload: true });
-        n1.receive({ topic: "trigger", payload: false });
+        n1.receive({ topic: "trigger" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
@@ -287,26 +289,25 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(1);
-        checkData(n1,'work',90,170,true);
-        n1.receive({ topic: "trigger", payload: true });
-        n1.receive({ topic: "trigger", payload: false });
+        checkData(n1,'work',90,170);
+        n1.receive({ topic: "trigger" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(1);
-        checkData(n1,'work',90,170);
+        checkData(n1,'work',90,210);
         n1.receive({ topic: "newDay" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(1);
-        checkData(n1,'work',72,136);
+        checkData(n1,'work',72,168);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
-        c.should.match(1);
-        checkData(n1,'work',72,136);
+        c.should.match(2);
+        checkData(n1,'work',72,168);
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -318,7 +319,7 @@ describe( 'predictionMatrix Node', function () {
 
   it('should support null mode', function (done) {
     let flow = [{ id: 'flow', type: 'tab' },
-                { id: "n1", type: "predictionMatrix", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n1", type: "predictionMatrix", blockingTime: "0", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
                 { id: "n2", type: "helper" },
                 { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
     helper.load([node,predConfig], flow, async function () {
@@ -343,6 +344,7 @@ describe( 'predictionMatrix Node', function () {
         n1.should.have.a.property('valueTrigger', 40);
         n1.should.have.a.property('valueThreshold', 140);
         n1.should.have.a.property('dayFactor', 0.8);
+        n1.should.have.a.property('blockingTime', 0);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
@@ -355,7 +357,6 @@ describe( 'predictionMatrix Node', function () {
         c.should.match(0);
         checkData(n1,'work',90,90);
         n1.receive({ topic: "trigger", payload: true });
-        n1.receive({ topic: "trigger", payload: false });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
@@ -374,7 +375,6 @@ describe( 'predictionMatrix Node', function () {
         c.should.match(0);
         checkData(n1,null,90,130);
         n1.receive({ topic: "trigger", payload: true });
-        n1.receive({ topic: "trigger", payload: false });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);

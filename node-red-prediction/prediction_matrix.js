@@ -9,8 +9,10 @@ module.exports = function(RED) {
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );
         this.valueThreshold = Number( config.valueThreshold ?? 140 );
         this.dayFactor      = Number( config.dayFactor ?? 0.98 );
+        this.blockingTime   = Number( config.blockingTime ?? 60 ) * 1000;
         this.contextStore   = config.contextStore ?? "none";
         resetData();
+        this.timBlocking = null;
         node.status( "" );
         if( node.contextStore !== "none" )
         {
@@ -45,7 +47,27 @@ module.exports = function(RED) {
 
         function resetData()
         {
-            node.data = { mode:null, blocked:false, matrices:{} };
+            node.data = { mode:null, matrices:{} };
+        }
+
+        function setBlocked(value)
+        {
+            console.log("setBlocked",value);
+            if( value && node.blockingTime > 0 )
+            {
+                if( ! node.timBlocking )
+                {
+                    node.timBlocking = setTimeout( function(){}, node.blockingTime );
+                }
+            }
+            else
+            {
+                if( node.timBlocking )
+                {
+                    clearTimeout( node.timBlocking );
+                    node.timBlocking = null;
+                }
+            }
         }
 
         node.on('input', function(msg,send,done) {
@@ -78,7 +100,7 @@ module.exports = function(RED) {
                 {
                     case "init":
                     case "setMode":
-                        node.data.blocked = false;
+                        setBlocked( false );
                         break;
                     case "reset":
                         resetData();
@@ -88,7 +110,7 @@ module.exports = function(RED) {
                         {
                             color = "green";
                             send( { topic:node.data.mode, payload:true } );
-                            node.data.blocked = true;
+                            setBlocked( true );
                         }
                         break;
                     case "newDay":
@@ -98,17 +120,10 @@ module.exports = function(RED) {
                         }
                         break;
                     case "trigger":
-                        if( msg.payload )
+                        if( ! node.data.blocked )
                         {
-                            if( ! node.data.blocked )
-                            {
-                                matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
-                                node.data.blocked = true;
-                            }
-                        }
-                        else
-                        {
-                            node.data.blocked = false;
+                            matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
+                            setBlocked( true );
                         }
                         break;
                     default:
@@ -126,6 +141,10 @@ module.exports = function(RED) {
                 node.status({ fill: "red", shape: "dot", text: "no mode" });
             }
             done();
+        });
+
+        node.on('close', function() {
+            clearInterval( node.timBlocking );
         });
     }
 

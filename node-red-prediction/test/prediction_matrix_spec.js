@@ -81,6 +81,15 @@ describe( 'predictionMatrix Node', function () {
     //n1.data.should.have.a.property('blocked',blocked);
     n1.data.should.have.a.property('matrices').which.is.an.Object();
 
+    if( blocked )
+    {
+        n1.should.have.a.property('timBlocking').which.is.an.Object();
+    }
+    else
+    {
+        n1.should.have.a.property('timBlocking',null);
+    }
+
     if( mode == null )
     {
         mode = "work";
@@ -407,9 +416,10 @@ describe( 'predictionMatrix Node', function () {
     });
   });
 
-  it('should unblock with switching off', function (done) {
+  it('should have blocking', function (done) {
+    this.timeout( 5000 );
     let flow = [{ id: 'flow', type: 'tab' },
-                { id: "n1", type: "predictionMatrix", valueThreshold:'120', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
+                { id: "n1", type: "predictionMatrix", valueDefault: "120", blockingTime: "1", dayFactor:'0.8', predConfig: "nc", name: "test", wires: [["n2"]], z:"flow" },
                 { id: "n2", type: "helper" },
                 { id: "nc", type: "predictionConfig", name: "TestGroup", z: "flow" }];
     helper.load([node,predConfig], flow, async function () {
@@ -419,15 +429,22 @@ describe( 'predictionMatrix Node', function () {
       n2.on("input", function (msg) {
         console.log(msg);
         c++;
-        done("too many outputs");
+        try {
+          msg.should.have.property('topic','work');
+          msg.should.have.property('payload',true);
+        }
+        catch(err) {
+          done(err);
+        }
       });
       try {
         n1.should.have.a.property('name', 'test');
         n1.should.have.a.property('predConfig').which.is.an.Object();
-        n1.should.have.a.property('valueDefault', 90);
+        n1.should.have.a.property('valueDefault', 120);
         n1.should.have.a.property('valueTrigger', 40);
-        n1.should.have.a.property('valueThreshold', 120);
-        n1.should.have.a.property('dayFactor', 0.98);
+        n1.should.have.a.property('valueThreshold', 140);
+        n1.should.have.a.property('dayFactor', 0.8);
+        n1.should.have.a.property('blockingTime', 1000);
         n1.should.have.a.property('contextStore', "none");
         await delay(400);
         n1.warn.should.have.callCount(0);
@@ -438,25 +455,41 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,90);
-        n1.receive({ topic: "trigger", payload: true });
+        checkData(n1,'work',120,120);
+        n1.receive({ topic: "trigger" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,130,true);
+        checkData(n1,'work',120,160,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,130,true);
-        n1.receive({ topic: "trigger", payload: false });
-        await delay(50);
+        checkData(n1,'work',120,160,true);
+        await delay(1200);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,130,false);
+        checkData(n1,'work',120,160,false);
+        n1.receive({ topic: "cyclic" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(1);
+        checkData(n1,'work',120,160,true);
+        await delay(1200);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(1);
+        checkData(n1,'work',120,160,false);
+        n1.receive({ topic: "newDay" });
+        await delay(50);
+        n1.warn.should.have.callCount(0);
+        n1.error.should.have.callCount(0);
+        c.should.match(1);
+        checkData(n1,'work',96,128);
         should.not.exist( n1.context().get("data") );
         done();
       }

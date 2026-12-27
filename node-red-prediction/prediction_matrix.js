@@ -57,7 +57,7 @@ module.exports = function(RED) {
             {
                 if( ! node.timBlocking )
                 {
-                    node.timBlocking = setTimeout( function(){}, node.blockingTime );
+                    node.timBlocking = setTimeout( function(){node.timBlocking = null}, node.blockingTime );
                 }
             }
             else
@@ -106,7 +106,7 @@ module.exports = function(RED) {
                         resetData();
                         break;
                     case "cyclic":
-                        if( matrix[day][time] > node.valueThreshold && ! node.data.blocked )
+                        if( matrix[day][time] > node.valueThreshold && ! node.timBlocking )
                         {
                             color = "green";
                             send( { topic:node.data.mode, payload:true } );

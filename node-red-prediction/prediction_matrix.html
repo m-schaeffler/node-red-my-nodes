@@ -9,6 +9,7 @@
             valueTrigger:{value:"40",required:true, validate:RED.validators.number()},
             valueThreshold:{value:"140",required:true, validate:RED.validators.number()},
             dayFactor:{value:"0.98",required:true, validate:RED.validators.number()},
+            blockingTime:{value:"60",required:true, validate:RED.validators.number()},
             contextStore:{value:"none",required:true}
         },
         inputs:1,
@@ -68,6 +69,10 @@
         <input type="text" id="node-input-dayFactor"></input>
     </div>
     <div class="form-row">
+        <label for="node-input-blockingTime"><i class="fa fa-hourglass-start "></i> blocking time</label>
+        <input type="text" id="node-input-blockingTime"></input>
+    </div>
+    <div class="form-row">
         <label for="node-input-contextStore"><i class="fa fa-database"></i> Contextstore</label>
         <select type="text" id="node-input-contextStore"></select>
     </div>
@@ -95,7 +100,7 @@
       <li><code>reset</code> resets the node to initial condition</li>
       <li><code>cyclic</code> cyclic every 60min/<code>parts of the hour</code></li>
       <li><code>newDay</code> cyclic at 00:00 time</li>
-      <li><code>trigger</code> on / off feedback of the controled device; must be <code>boolean</code></li>
+      <li><code>trigger</code> user trigger to learn</li>
     </ul>
     
     <h3>Output</h3>
@@ -118,6 +123,8 @@
         <dd> if the value is over this number, a prediction is sent out.</dd>
         <dt>day factor <span class="property-type">number</span></dt>
         <dd> the factor is multiplied with this float at the <code>newDay</code> command.</dd>
+        <dt>blocking time <span class="property-type">number</span></dt>
+        <dd> time to block and prediction after a trigger input or an prediction output.</dd>
         <dt>Contextstore <span class="property-type">string</span></dt>
         <dd>  context store to be used.</dd>
     </dl>

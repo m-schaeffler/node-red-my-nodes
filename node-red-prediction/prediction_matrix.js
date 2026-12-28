@@ -48,7 +48,7 @@ module.exports = function(RED) {
 
         function resetData()
         {
-            node.data = { mode:null, triggered:false, matrices:{} };
+            node.data = { mode:null, triggered:false, extBlock:false, matrices:{} };
         }
 
         function setBlocked(value)
@@ -107,7 +107,7 @@ module.exports = function(RED) {
                         resetData();
                         break;
                     case "cyclic":
-                        if( matrix[day][time] > node.valueThreshold && ! node.timBlocking )
+                        if( matrix[day][time] > node.valueThreshold && ! ( node.timBlocking || node.data.extBlock ) )
                         {
                             color = "green";
                             send( {
@@ -125,12 +125,18 @@ module.exports = function(RED) {
                         }
                         break;
                     case "trigger":
-                        if( ! ( node.timBlocking || node.data.triggered ) )
+                        if( ! ( node.timBlocking || node.data.triggered || node.data.extBlock ) )
                         {
                             node.data.triggered = true;
-                            matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
+                            if( matrix[day][time] < 255 )
+                            {
+                                matrix[day][time] += node.valueTrigger;
+                            }
                             setBlocked( true );
                         }
+                        break;
+                    case "block":
+                        node.data.extBlock = Boolean( msg.payload );
                         break;
                     default:
                         node.error( "unknown command: "+msg.topic );

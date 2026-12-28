@@ -4,6 +4,7 @@ module.exports = function(RED) {
         RED.nodes.createNode(this,config);
         var node    = this;
         var context = this.context();
+        this.topic          = config.topic ?? "";
         this.predConfig     = RED.nodes.getNode( config.predConfig );
         this.valueDefault   = Number( config.valueDefault ?? 90 );
         this.valueTrigger   = Number( config.valueTrigger ?? 40 );
@@ -47,7 +48,7 @@ module.exports = function(RED) {
 
         function resetData()
         {
-            node.data = { mode:null, matrices:{} };
+            node.data = { mode:null, triggered:false, matrices:{} };
         }
 
         function setBlocked(value)
@@ -109,9 +110,13 @@ module.exports = function(RED) {
                         if( matrix[day][time] > node.valueThreshold && ! node.timBlocking )
                         {
                             color = "green";
-                            send( { topic:node.data.mode, payload:true } );
+                            send( {
+                                topic:   node.topic ||  node.data.mode,
+                                payload: true
+                            } );
                             setBlocked( true );
                         }
+                        node.data.triggered = false;
                         break;
                     case "newDay":
                         for( const t in matrix[day] )
@@ -120,8 +125,9 @@ module.exports = function(RED) {
                         }
                         break;
                     case "trigger":
-                        if( ! node.data.blocked )
+                        if( ! ( node.timBlocking || node.data.triggered ) )
                         {
+                            node.data.triggered = true;
                             matrix[day][time] = Math.min( matrix[day][time] + node.valueTrigger, 255 );
                             setBlocked( true );
                         }

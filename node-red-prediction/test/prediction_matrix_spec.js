@@ -60,7 +60,7 @@ describe( 'predictionMatrix Node', function () {
         await delay(400);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
-        n1.should.have.a.property('data', {mode:null,matrices:{}} );
+        n1.should.have.a.property('data', {mode:null,triggered:false,matrices:{}} );
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -70,7 +70,7 @@ describe( 'predictionMatrix Node', function () {
     });
   });
 
-  function checkData(n1,mode,valueDay,valueDayTime,blocked=false)
+  function checkData(n1,mode,valueDay,valueDayTime,blocked=false,triggered=false)
   {
     const now     = Temporal.Now.zonedDateTimeISO();
     const nowDay  = now.dayOfWeek - 1;
@@ -78,7 +78,7 @@ describe( 'predictionMatrix Node', function () {
 
     n1.should.have.a.property('data');
     n1.data.should.have.a.property('mode',mode);
-    //n1.data.should.have.a.property('blocked',blocked);
+    n1.data.should.have.a.property('triggered',triggered);
     n1.data.should.have.a.property('matrices').which.is.an.Object();
 
     if( blocked )
@@ -166,7 +166,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        n1.should.have.a.property('data', {mode:null,matrices:{}});
+        n1.should.have.a.property('data', {mode:null,triggered:false,matrices:{}});
         should.not.exist( n1.context().get("data") );
         done();
       }
@@ -214,7 +214,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        n1.should.have.a.property('data', {mode:null,matrices:{}});
+        n1.should.have.a.property('data', {mode:null,triggered:false,matrices:{}});
         n1.receive({ topic: "foobar", payload:"test" });
         await delay(50);
         n1.receive({ topic: "cyclic" });
@@ -280,7 +280,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,130);
+        checkData(n1,'work',90,130,false,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -292,7 +292,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,170);
+        checkData(n1,'work',90,170,false,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -304,13 +304,13 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(1);
-        checkData(n1,'work',90,210);
+        checkData(n1,'work',90,210,false,true);
         n1.receive({ topic: "newDay" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(1);
-        checkData(n1,'work',72,168);
+        checkData(n1,'work',72,168,false,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -370,7 +370,7 @@ describe( 'predictionMatrix Node', function () {
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',90,130);
+        checkData(n1,'work',90,130,false,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
@@ -457,17 +457,19 @@ describe( 'predictionMatrix Node', function () {
         c.should.match(0);
         checkData(n1,'work',120,120);
         n1.receive({ topic: "trigger" });
+        n1.receive({ topic: "trigger" });
+        n1.receive({ topic: "trigger" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',120,160,true);
+        checkData(n1,'work',120,160,true,true);
         n1.receive({ topic: "cyclic" });
         await delay(50);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);
         c.should.match(0);
-        checkData(n1,'work',120,160,true);
+        checkData(n1,'work',120,160,true,false);
         await delay(1200);
         n1.warn.should.have.callCount(0);
         n1.error.should.have.callCount(0);

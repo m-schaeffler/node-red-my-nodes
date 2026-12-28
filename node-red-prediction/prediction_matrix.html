@@ -1,9 +1,10 @@
 <script type="text/javascript">
     RED.nodes.registerType('predictionMatrix',{
-        category: 'storage',
+        category: 'storage-prediction',
         color: '#E9967A',
         defaults: {
             name: {value:""},
+            topic:{value:""},
             predConfig:{value:"",type:"predictionConfig",required:true},
             valueDefault:{value:"90",required:true, validate:RED.validators.number()},
             valueTrigger:{value:"40",required:true, validate:RED.validators.number()},
@@ -16,7 +17,7 @@
         outputs:1,
         icon: "font-awesome/fa-calendar",
         label: function() {
-            return this.name||"predMatrix";
+            return this.name||this.topic||"predMatrix";
         },
         labelStyle: function() {
             return this.name?"node_label_italic":"";
@@ -47,6 +48,10 @@
     <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-topic"><i class="fa fa-envelope-o"></i> Topic</label>
+        <input type="text" id="node-input-topic" placeholder="Topic">
     </div>
     <div class="form-row">
         <label for="node-input-predConfig"><i class="fa fa-cog"></i> group config</label>
@@ -113,6 +118,8 @@
     
     <h3>Parameters</h3>
     <dl class="message-properties">
+        <dt>Topic <span class="property-type">string</span></dt>
+        <dd> defines the topic for the output message, "" is <code>mode</code>.</dd>
         <dt>group config <span class="property-type">predConfig</span></dt>
         <dd> common configuration data for the group.</dd>
         <dt>default value <span class="property-type">number</span></dt>
